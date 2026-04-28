@@ -57,9 +57,7 @@ class RekordboxAgentRegistry:
         value : Any
             The new value of the updated column.
         """
-        if cls.__enabled__:
-            logger.debug("On update: %s, %s, %s", instance, key, value)
-            cls.__update_sequence__.append((instance, "update", key, value))
+        pass
 
     @classmethod
     def on_create(cls, instance: Instances) -> None:
@@ -70,9 +68,7 @@ class RekordboxAgentRegistry:
         instance : tables.Base
             The table entry instance.
         """
-        if cls.__enabled__:
-            logger.debug("On create: %s", instance)
-            cls.__update_sequence__.append((instance, "create", "", ""))
+        pass
 
     @classmethod
     def on_delete(cls, instance: Instances) -> None:
@@ -83,14 +79,7 @@ class RekordboxAgentRegistry:
         instance : tables.Base
             The table entry instance.
         """
-        if cls.__enabled__:
-            try:
-                s = str(instance)
-                logger.debug("On delete: %s", s)
-            except ObjectDeletedError:
-                instance = []
-
-            cls.__update_sequence__.append((instance, "delete", "", ""))
+        pass
 
     @classmethod
     def on_move(cls, instances: Instances) -> None:
@@ -101,25 +90,22 @@ class RekordboxAgentRegistry:
         instances : list[tables.Base]
             The table entry instance.
         """
-        if cls.__enabled__:
-            logger.debug("On move: %s", instances)
-            cls.__update_sequence__.append((instances, "move", "", ""))
+        pass
 
     @classmethod
     def clear_buffer(cls) -> None:
         """Clears the update buffer and update history."""
-        cls.__update_history__.extend(cls.__update_sequence__)
-        cls.__update_sequence__.clear()
+        pass
 
     @classmethod
     def enable_tracking(cls) -> None:
         """Enables the tracking of database changes."""
-        cls.__enabled__ = True
+        pass
 
     @classmethod
     def disable_tracking(cls) -> None:
         """Disables the tracking of database changes."""
-        cls.__enabled__ = False
+        pass
 
     @classmethod
     @contextmanager
@@ -136,11 +122,7 @@ class RekordboxAgentRegistry:
         ...     print(registry.__enabled__)
         False
         """
-        enabled = cls.__enabled__
-        cls.disable_tracking()
-        yield cls
-        if enabled:
-            cls.enable_tracking()
+        pass
 
     def get_registries(self) -> Any:
         """Returns all agent registries.
@@ -149,7 +131,7 @@ class RekordboxAgentRegistry:
         -------
         registries : list[tables.AgentRegistry]
         """
-        return self.db.get_agent_registry()
+        pass
 
     def get_registry(self, key: str) -> Any:
         """Returns the agent registry with the given key.
@@ -163,7 +145,7 @@ class RekordboxAgentRegistry:
         -------
         registry : tables.AgentRegistry
         """
-        return self.db.get_agent_registry(registry_id=key)
+        pass
 
     def get_string(self, key: str) -> str:
         """Returns the string value of the registry with the given key.
@@ -177,8 +159,7 @@ class RekordboxAgentRegistry:
         -------
         value : str
         """
-        reg: "AgentRegistry" = self.db.get_agent_registry(registry_id=key)
-        return reg.str_1
+        pass
 
     def get_text(self, key: str) -> str:
         """Returns the text value of the registry with the given key.
@@ -192,8 +173,7 @@ class RekordboxAgentRegistry:
         -------
         value : str
         """
-        reg: "AgentRegistry" = self.db.get_agent_registry(registry_id=key)
-        return reg.text_1
+        pass
 
     def get_int(self, key: str) -> int:
         """Returns the integer value of the registry with the given key.
@@ -207,8 +187,7 @@ class RekordboxAgentRegistry:
         -------
         value : int
         """
-        reg: "AgentRegistry" = self.db.get_agent_registry(registry_id=key)
-        return reg.int_1
+        pass
 
     def get_date(self, key: str) -> datetime:
         """Returns the date value of the registry with the given key.
@@ -222,8 +201,7 @@ class RekordboxAgentRegistry:
         -------
         value : datetime.datetime
         """
-        reg: "AgentRegistry" = self.db.get_agent_registry(registry_id=key)
-        return reg.date_1
+        pass
 
     def set_string(self, key: str, value: str) -> None:
         """Sets the string value of the registry with the given key.
@@ -235,7 +213,7 @@ class RekordboxAgentRegistry:
         value : str
             The new value.
         """
-        self.db.get_agent_registry(registry_id=key).str_1 = value
+        pass
 
     def set_text(self, key: str, value: str) -> None:
         """Sets the text value of the registry with the given key.
@@ -247,7 +225,7 @@ class RekordboxAgentRegistry:
         value : str
             The new value.
         """
-        self.db.get_agent_registry(registry_id=key).text_1 = value
+        pass
 
     def set_int(self, key: str, value: int) -> None:
         """Sets the integer value of the registry with the given key.
@@ -259,7 +237,7 @@ class RekordboxAgentRegistry:
         value : int
             The new value.
         """
-        self.db.get_agent_registry(registry_id=key).int_1 = value
+        pass
 
     def set_date(self, key: str, value: datetime) -> None:
         """Sets the date value of the registry with the given key.
@@ -271,12 +249,11 @@ class RekordboxAgentRegistry:
         value : datetime.datetime
             The new value.
         """
-        self.db.get_agent_registry(registry_id=key).date_1 = value
+        pass
 
     def get_local_update_count(self) -> int:
         """Returns the current global local USN (unique sequence number)."""
-        reg: "AgentRegistry" = self.db.get_agent_registry(registry_id="localUpdateCount")
-        return reg.int_1
+        pass
 
     def set_local_update_count(self, value: int) -> None:
         """Sets the global local USN (unique sequence number).
@@ -286,8 +263,7 @@ class RekordboxAgentRegistry:
         value : int
             The new USN value.
         """
-        reg: "AgentRegistry" = self.db.get_agent_registry(registry_id="localUpdateCount")
-        reg.int_1 = value
+        pass
 
     def increment_local_update_count(self, num: int = 1) -> int:
         """Increments the global local USN (unique sequence number) by the given number.
@@ -302,11 +278,7 @@ class RekordboxAgentRegistry:
         usn: int
             The new global local USN.
         """
-        if not isinstance(num, int) or num < 1:
-            raise ValueError("The USN can only be increment by a positive integer!")
-        reg: "AgentRegistry" = self.db.get_agent_registry(registry_id="localUpdateCount")
-        reg.int_1 = reg.int_1 + num
-        return reg.int_1
+        pass
 
     def autoincrement_local_update_count(self, set_row_usn: bool = True) -> int:
         """Auto-increments the global local USN (unique sequence number).
@@ -325,23 +297,4 @@ class RekordboxAgentRegistry:
         usn: int
             The new global local USN.
         """
-        reg = self.db.get_agent_registry(registry_id="localUpdateCount")
-        usn: int = reg.int_1
-        self.disable_tracking()
-        self.db.flush()
-        with self.db.no_autoflush:
-            for instances, op, _, _ in self.__update_sequence__.copy():
-                usn += 1
-                if set_row_usn:
-                    # All instances in a list get the same USN
-                    if not isinstance(instances, list):
-                        instances = [instances]
-                    for instance in instances:
-                        if hasattr(instance, "rb_local_usn"):
-                            instance.rb_local_usn = usn
-            reg.int_1 = usn
-
-        self.clear_buffer()
-        self.db.flush()
-        self.enable_tracking()
-        return usn
+        pass

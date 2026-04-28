@@ -36,10 +36,7 @@ def is_anlz_file(path: Union[str, Path]) -> bool:
     >>> is_anlz_file("ANLZ.DAT")
     False
     """
-    path = Path(path)
-    if not path.exists() or not path.is_file():
-        return False
-    return bool(RE_ANLZ.match(path.name))
+    pass
 
 
 def get_anlz_paths(root: Union[str, Path]) -> Dict[str, Union[Path, None]]:
@@ -62,11 +59,7 @@ def get_anlz_paths(root: Union[str, Path]) -> Dict[str, Union[Path, None]]:
     >>> p["DAT"]
     directory/ANLZ0000.DAT
     """
-    paths: Dict[str, Union[Path, None]] = {"DAT": None, "EXT": None, "2EX": None}
-    for path in Path(root).iterdir():
-        if RE_ANLZ.match(path.name):
-            paths[path.suffix[1:].upper()] = path
-    return paths
+    pass
 
 
 def walk_anlz_dirs(root_dir: Union[str, Path]) -> Iterator[Path]:
@@ -82,10 +75,7 @@ def walk_anlz_dirs(root_dir: Union[str, Path]) -> Iterator[Path]:
     anlz_dir : str
         The path of a directory containing ANLZ files
     """
-    for path in Path(root_dir).rglob("*"):
-        if path.is_dir():
-            if any(is_anlz_file(f) for f in path.iterdir()):
-                yield path
+    pass
 
 
 def walk_anlz_paths(root_dir: Union[str, Path]) -> Iterator[Tuple[Path, Dict[str, Path]]]:
@@ -103,11 +93,7 @@ def walk_anlz_paths(root_dir: Union[str, Path]) -> Iterator[Tuple[Path, Dict[str
     anlz_files : Sequence of str
         The file paths of the ANLZ files in `anlz_dir`.
     """
-    root_dir = Path(root_dir)
-    assert root_dir.exists()
-    for anlz_dir in walk_anlz_dirs(root_dir):
-        files = {k: path for k, path in get_anlz_paths(anlz_dir).items() if path}
-        yield anlz_dir, files
+    pass
 
 
 def read_anlz_files(root: Union[str, Path] = "") -> Dict[Path, AnlzFile]:
@@ -124,5 +110,4 @@ def read_anlz_files(root: Union[str, Path] = "") -> Dict[Path, AnlzFile]:
         The opened ANLZ files stored in a dict with the corresponding file paths
         as keys.
     """
-    paths = get_anlz_paths(root)
-    return {path: AnlzFile.parse_file(path) for path in paths.values() if path}
+    pass

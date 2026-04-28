@@ -20,15 +20,8 @@ RE_MYSETTING = re.compile(".*SETTING[0-9]?.DAT$")
 
 
 def get_mysetting_paths(root: Union[str, Path], deep: bool = False) -> List[Path]:
-    files = list()
-    root = Path(root)
-    iteator = root.rglob("*") if deep else root.iterdir()
-    for path in iteator:
-        if path.is_file() and RE_MYSETTING.match(path.name):
-            files.append(path)
-    return files
+    pass
 
 
 def read_mysetting_file(path: Union[str, Path]) -> SettingsFile:
-    obj = FILES[str(Path(path).name)]
-    return obj.parse_file(path)
+    pass

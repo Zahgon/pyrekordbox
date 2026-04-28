@@ -47,56 +47,25 @@ class AbstractAnlzTag(ABC):
 
     @property
     def content(self) -> Container:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        return self.struct.content
+        pass
 
     def _check_len_header(self) -> None:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        if self.LEN_HEADER != self.struct.len_header:
-            logger.warning(
-                "`len_header` (%s) of `%s` doesn't match the expected value %s",
-                self.struct.len_header,
-                self.struct.type,
-                self.LEN_HEADER,
-            )
+        pass
 
     def _check_len_tag(self) -> None:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        if self.LEN_TAG != self.struct.len_tag:
-            logger.warning(
-                "`len_tag` (%s)  of `%s` doesn't match the expected value %s",
-                self.struct.len_tag,
-                self.struct.type,
-                self.LEN_TAG,
-            )
+        pass
 
     def check_parse(self) -> None:
         pass
 
     def parse(self, tag_data: bytes) -> None:
-        self.struct = structs.AnlzTag.parse(tag_data)
-        if self.LEN_HEADER:
-            self._check_len_header()
-        if self.LEN_TAG:
-            self._check_len_tag()
-        self.check_parse()
+        pass
 
     def build(self) -> bytes:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        data: bytes = structs.AnlzTag.build(self.struct)
-        len_data = len(data)
-        if len_data != self.struct.len_tag:
-            raise BuildTagLengthError(self.struct, len_data)
-        return data
+        pass
 
     def get(self) -> Container:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        return self.struct.content
+        pass
 
     def set(self, *args: Any, **kwargs: Any) -> None:
         pass
@@ -112,20 +81,11 @@ class AbstractAnlzTag(ABC):
         return f"{self.__class__.__name__}(len_header={len_header}, len_tag={len_tag})"
 
     def pformat(self) -> str:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        return str(self.struct)
+        pass
 
 
 def _parse_wf_preview(tag: structs.AnlzTag) -> Tuple[npt.NDArray[np.int8], npt.NDArray[np.int8]]:
-    n = len(tag.entries)
-    wf = np.zeros(n, dtype=np.int8)
-    col = np.zeros(n, dtype=np.int8)
-    for i in range(n):
-        data = tag.entries[i]
-        wf[i] = data & 0x1F
-        col[i] = data >> 5
-    return wf, col
+    pass
 
 
 class PQTZAnlzTag(AbstractAnlzTag):
@@ -137,107 +97,57 @@ class PQTZAnlzTag(AbstractAnlzTag):
 
     @property
     def count(self) -> int:
-        return len(self.content.entries)
+        pass
 
     @property
     def beats(self) -> npt.NDArray[np.int8]:
-        return self.get_beats()
+        pass
 
     @property
     def bpms(self) -> npt.NDArray[np.float64]:
-        return self.get_bpms()
+        pass
 
     @property
     def bpms_average(self) -> float:
-        if len(self.content.entries):
-            return float(np.mean(self.get_bpms()))
-        return 0.0
+        pass
 
     @property
     def bpms_unique(self) -> Any:
-        return np.unique(self.get_bpms())
+        pass
 
     @property
     def times(self) -> npt.NDArray[np.float64]:
-        return self.get_times()
+        pass
 
     def get(self) -> Tuple[npt.NDArray[np.int8], npt.NDArray[np.float64], npt.NDArray[np.float64]]:
-        n = len(self.content.entries)
-        beats = np.zeros(n, dtype=np.int8)
-        bpms = np.zeros(n, dtype=np.float64)
-        times = np.zeros(n, dtype=np.float64)
-        for i, entry in enumerate(self.content.entries):
-            _, beat, bpm, time = entry.values()
-            beats[i] = beat
-            bpms[i] = bpm / 100  # BPM is saved as 100 * BPM
-            times[i] = time / 1_000  # Convert milliseconds to seconds
-        return beats, bpms, times
+        pass
 
     def get_beats(self) -> npt.NDArray[np.int8]:
-        return np.array([entry.beat for entry in self.content.entries], dtype=np.int8)
+        pass
 
     def get_bpms(self) -> npt.NDArray[np.float64]:
-        return np.array([entry.tempo / 100 for entry in self.content.entries], dtype=np.float64)
+        pass
 
     def get_times(self) -> npt.NDArray[np.float64]:
-        return np.array([entry.time / 1000 for entry in self.content.entries], dtype=np.float64)
+        pass
 
     def set(self, beats: Sequence[int], bpms: Sequence[float], times: Sequence[float]) -> None:
-        n = len(self.content.entries)
-        n_beats = len(beats)
-        n_bpms = len(bpms)
-        n_times = len(times)
-        if n_bpms != n_beats:
-            raise ValueError(f"Number of bpms not equal to number of beats: {n_bpms} != {n_beats}")
-        if n_times != n_beats:
-            raise ValueError(f"Number of times not equal to number of beats: {n_bpms} != {n_times}")
-
-        # For now only values of existing beats can be set
-        if n_beats != n:
-            raise ValueError(
-                f"Number of beats not equal to current content length: {n_beats} != {n}"
-            )
-
-        for i, (beat, bpm, t) in enumerate(zip(beats, bpms, times)):
-            data = {"beat": int(beat), "tempo": int(100 * bpm), "time": int(1000 * t)}
-            self.content.entries[i].update(data)
+        pass
 
     def set_beats(self, beats: Sequence[int]) -> None:
-        n = len(self.content.entries)
-        n_new = len(beats)
-        if n_new != n:
-            raise ValueError(f"Number of beats not equal to current content length: {n_new} != {n}")
-
-        for i, beat in enumerate(beats):
-            self.content.entries[i].beat = beat
+        pass
 
     def set_bpms(self, bpms: Sequence[float]) -> None:
-        n = len(self.content.entries)
-        n_new = len(bpms)
-        if n_new != n:
-            raise ValueError(f"Number of bpms not equal to current content length: {n_new} != {n}")
-
-        for i, bpm in enumerate(bpms):
-            self.content.entries[i].tempo = int(bpm * 100)
+        pass
 
     def set_times(self, times: Sequence[float]) -> None:
-        n = len(self.content.entries)
-        n_new = len(times)
-        if n_new != n:
-            raise ValueError(f"Number of times not equal to current content length: {n_new} != {n}")
-
-        for i, t in enumerate(times):
-            self.content.entries[i].time = int(1000 * t)
+        pass
 
     def check_parse(self) -> None:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        assert self.struct.content.entry_count == len(self.struct.content.entries)
+        pass
 
     def update_len(self) -> None:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        self.struct.len_tag = self.struct.len_header + 8 * len(self.content.entries)
+        pass
 
 
 class PQT2AnlzTag(AbstractAnlzTag):
@@ -251,81 +161,53 @@ class PQT2AnlzTag(AbstractAnlzTag):
 
     @property
     def beats(self) -> npt.NDArray[np.int8]:
-        return self.get_beats()
+        pass
 
     @property
     def bpms(self) -> npt.NDArray[np.float64]:
-        return self.get_bpms()
+        pass
 
     @property
     def times(self) -> npt.NDArray[np.float64]:
-        return self.get_times()
+        pass
 
     @property
     def beat_grid_count(self) -> int:
-        count: int = self.content.entry_count
-        return count
+        pass
 
     @property
     def bpms_unique(self) -> Any:
-        return np.unique(self.get_bpms())
+        pass
 
     def check_parse(self) -> None:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        len_beats = self.struct.content.entry_count
-        if len_beats:
-            expected = self.struct.len_tag - self.struct.len_header
-            actual = 2 * len(self.content.entries)  # each entry consist of 2 bytes
-            assert actual == expected, f"{actual} != {expected}"
+        pass
 
     def get(self) -> Tuple[npt.NDArray[np.int8], npt.NDArray[np.float64], npt.NDArray[np.float64]]:
-        n = len(self.content.bpm)
-        beats = np.zeros(n, dtype=np.int8)
-        bpms = np.zeros(n, dtype=np.float64)
-        times = np.zeros(n, dtype=np.float64)
-        for i, entry in enumerate(self.content.bpm):
-            _, beat, bpm, time = entry.values()
-            beats[i] = beat
-            bpms[i] = bpm / 100  # BPM is saved as 100 * BPM
-            times[i] = time / 1_000  # Convert milliseconds to seconds
-        return beats, bpms, times
+        pass
 
     def get_beats(self) -> npt.NDArray[np.int8]:
-        return np.array([entry.beat for entry in self.content.bpm], dtype=np.int8)
+        pass
 
     def get_bpms(self) -> npt.NDArray[np.float64]:
-        return np.array([entry.tempo / 100 for entry in self.content.bpm], dtype=np.float64)
+        pass
 
     def get_times(self) -> npt.NDArray[np.float64]:
-        return np.array([entry.time / 1000 for entry in self.content.bpm], dtype=np.float64)
+        pass
 
     def get_beat_grid(self) -> npt.NDArray[np.int8]:
-        return np.array([entry.beat for entry in self.content.entries], dtype=np.int8)
+        pass
 
     def set_beats(self, beats: Sequence[int]) -> None:
-        for i, beat in enumerate(beats):
-            self.content.bpm[i].beat = beat
+        pass
 
     def set_bpms(self, bpms: Sequence[float]) -> None:
-        for i, bpm in enumerate(bpms):
-            self.content.bpm[i].bpm = int(bpm * 100)
+        pass
 
     def set_times(self, times: Sequence[float]) -> None:
-        for i, t in enumerate(times):
-            self.content.bpm[i].time = int(1000 * t)
+        pass
 
     def build(self) -> bytes:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        data: bytes = structs.AnlzTag.build(self.struct)
-        if self.struct.content.entry_count == 0:
-            data = data[: self.struct.len_tag]
-
-        len_data = len(data)
-        if len_data != self.struct.len_tag:
-            raise BuildTagLengthError(self.struct, len_data)
-        return data
+        pass
 
 
 class PCOBAnlzTag(AbstractAnlzTag):
@@ -353,22 +235,16 @@ class PPTHAnlzTag(AbstractAnlzTag):
 
     @property
     def path(self) -> str:
-        path: str = self.content.path
-        return path
+        pass
 
     def get(self) -> str:
-        return self.path
+        pass
 
     def set(self, path: Union[str, Path]) -> None:
-        pathstr = str(path).replace("\\", "/")
-        len_path = len(pathstr.encode("utf-16-be")) + 2
-        self.content.path = pathstr
-        self.content.len_path = len_path
+        pass
 
     def update_len(self) -> None:
-        if self.struct is None:
-            raise StructNotInitializedError()
-        self.struct.len_tag = self.struct.len_header + self.content.len_path
+        pass
 
 
 class PVBRAnlzTag(AbstractAnlzTag):
@@ -380,7 +256,7 @@ class PVBRAnlzTag(AbstractAnlzTag):
     LEN_TAG = 1620
 
     def get(self) -> npt.NDArray[np.uint64]:
-        return np.array(self.content.idx, dtype=np.uint64)
+        pass
 
 
 class PSSIAnlzTag(AbstractAnlzTag):
@@ -399,7 +275,7 @@ class PWAVAnlzTag(AbstractAnlzTag):
     LEN_HEADER = 20
 
     def get(self) -> Tuple[npt.NDArray[np.int8], npt.NDArray[np.int8]]:
-        return _parse_wf_preview(self.content)
+        pass
 
 
 class PWV2AnlzTag(AbstractAnlzTag):
@@ -410,7 +286,7 @@ class PWV2AnlzTag(AbstractAnlzTag):
     LEN_HEADER = 20
 
     def get(self) -> Tuple[npt.NDArray[np.int8], npt.NDArray[np.int8]]:
-        return _parse_wf_preview(self.content)
+        pass
 
 
 class PWV3AnlzTag(AbstractAnlzTag):
@@ -421,7 +297,7 @@ class PWV3AnlzTag(AbstractAnlzTag):
     LEN_HEADER = 24
 
     def get(self) -> Tuple[npt.NDArray[np.int8], npt.NDArray[np.int8]]:
-        return _parse_wf_preview(self.content)
+        pass
 
 
 class PWV4AnlzTag(AbstractAnlzTag):
@@ -432,33 +308,7 @@ class PWV4AnlzTag(AbstractAnlzTag):
     LEN_HEADER = 24
 
     def get(self) -> Tuple[npt.NDArray[np.int64], npt.NDArray[np.int64], npt.NDArray[np.int64]]:
-        num_entries = self.content.len_entries
-        data = self.content.entries
-        ws, hs = 1, 1
-        w = int(num_entries / ws)
-        # parse color and blue waveforms
-        col_color = np.zeros((num_entries, 2, 3), dtype=np.int64)
-        col_blues = np.zeros((num_entries, 2, 3), dtype=np.int64)
-        heights = np.zeros((num_entries, 2), dtype=np.int64)
-        for x in range(w):
-            # d0 = data[x * ws * 6 + 0]  # unknown?
-            d1 = data[x * ws * 6 + 1]  # some kind of luminance boost?
-            d2 = data[x * ws * 6 + 2] & 0x7F  # inverse intensity for blue waveform
-            d3 = data[x * ws * 6 + 3] & 0x7F  # red
-            d4 = data[x * ws * 6 + 4] & 0x7F  # green
-            d5 = data[x * ws * 6 + 5] & 0x7F  # blue and height of front waveform
-            bh = int(max(d2, d3, d4) / hs)  # back height is max of d3, d4 probably d2?
-            fh = int(d5 / hs)  # front height is d5
-            fl = 32  # front luminosity increase (arbitrary)
-            # waveform heights
-            heights[x] = fh, bh
-            # color waveform
-            col = np.array([d3, d4, d5]) * (d1 / 127)
-            col_color[x] = col, col + fl
-            # blue waveform
-            col = 95 - d2 * np.array([1.0, 0.5, 0.25])
-            col_blues[x] = col, col + fl
-        return heights, col_color, col_blues
+        pass
 
 
 class PWV5AnlzTag(AbstractAnlzTag):
@@ -474,25 +324,9 @@ class PWV5AnlzTag(AbstractAnlzTag):
         The format of the entries is:
 
           f  e  d  c  b  a  9  8  7  6  5  4  3  2  1  0
-        │   red  │  green │  blue  │    height    │00 00│
+        â”‚   red  â”‚  green â”‚  blue  â”‚    height    â”‚00 00â”‚
         """
-        rmask = 0xE000  # 111 000 000 00000 00
-        gmask = 0x1C00  # 000 111 000 00000 00
-        bmask = 0x380  # 000 000 111 00000 00
-        hmask = 0x7C  # 000 000 000 11111 00
-
-        n = self.content.len_entries
-        heights = np.zeros(n, dtype=np.int64)
-        colors = np.zeros((n, 3), dtype=np.int64)
-        for i, x in enumerate(self.content.entries):
-            red = (x & rmask) >> 12
-            green = (x & gmask) >> 10
-            blue = (x & bmask) >> 7
-            heights[i] = (x & hmask) >> 2
-            colors[i] = red, green, blue
-        # Normalize heights to 1:
-        heights = heights / 31
-        return heights, colors
+        pass
 
 
 class PWV6AnlzTag(AbstractAnlzTag):

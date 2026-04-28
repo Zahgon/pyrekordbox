@@ -51,30 +51,23 @@ class MasterPlaylistXml:
 
     @property
     def version(self) -> str:
-        return self.root.attrib["Version"]
+        pass
 
     @property
     def automatic_sync(self) -> str:
-        return self.root.attrib["AutomaticSync"]
+        pass
 
     @property
     def rekordbox_version(self) -> str:
-        if self.product is None:
-            raise XmlElementNotInitializedError("product")
-        return self.product.attrib["Version"]
+        pass
 
     @property
     def modified(self) -> bool:
-        return self._changed
+        pass
 
     def get_playlists(self) -> List[Dict[str, Any]]:
         """Returns a list of the attributes of all playlist elements."""
-        if self.playlists is None:
-            raise XmlElementNotInitializedError("playlists")
-        items = list()
-        for playlist in self.playlists:
-            items.append(playlist.attrib)
-        return items
+        pass
 
     def get(self, playlist_id: Union[str, int]) -> Optional[Attribs]:
         """Returns element attribs with the PlaylistID used in the `master.db` database.
@@ -89,18 +82,7 @@ class MasterPlaylistXml:
         -------
         playlist : dict
         """
-        if self.playlists is None:
-            raise XmlElementNotInitializedError("playlists")
-        hex_id = f"{int(playlist_id):X}"
-        element = self.playlists.find(f'.//NODE[@Id="{hex_id}"]')
-        if element is None:
-            return None
-        attribs: Attribs = dict(element.attrib)
-        attribs["Attribute"] = int(attribs["Attribute"])
-        attribs["Timestamp"] = datetime.fromtimestamp(int(attribs["Timestamp"]) / 1000)
-        attribs["Lib_Type"] = int(attribs["Lib_Type"])
-        attribs["CheckType"] = int(attribs["CheckType"])
-        return attribs
+        pass
 
     def add(
         self,
@@ -135,25 +117,7 @@ class MasterPlaylistXml:
         element : xml.Element
             The newly created element.
         """
-        if self.playlists is None:
-            raise XmlElementNotInitializedError("playlists")
-
-        hex_id = f"{int(playlist_id):X}"
-        parent_id = f"{int(parent_id):X}" if parent_id != "root" else "0"
-        timestamp = int(updated_at.timestamp() * 1000)
-        attrib = {
-            "Id": hex_id,
-            "ParentId": parent_id,
-            "Attribute": str(attribute),
-            "Timestamp": str(timestamp),
-            "Lib_Type": str(lib_type),
-            "CheckType": str(check_type),
-        }
-        if self.playlists.find(f'.//NODE[@Id="{hex_id}"]') is not None:
-            raise ValueError(f"Playlist with ID {playlist_id} ({hex_id}) exists.")
-        element = xml.SubElement(self.playlists, "NODE", attrib=attrib)
-        self._changed = True
-        return element
+        pass
 
     def remove(self, playlist_id: Union[str, int]) -> None:
         """Removes the element with the PlaylistID used in the `master.db` database.
@@ -164,15 +128,7 @@ class MasterPlaylistXml:
             The playlist ID used in the main `master.db` database. This id is converted
             to hexadecimal format before searching.
         """
-        if self.playlists is None:
-            raise XmlElementNotInitializedError("playlists")
-
-        hex_id = f"{int(playlist_id):X}"
-        element = self.playlists.find(f'.//NODE[@Id="{hex_id}"]')
-        if element is None:
-            raise ValueError(f"Playlist with ID {playlist_id} ({hex_id}) not found.")
-        self.playlists.remove(element)
-        self._changed = True
+        pass
 
     def update(
         self,
@@ -202,39 +158,10 @@ class MasterPlaylistXml:
         check_type : int, optional
             The check type. It seems to be always 0.
         """
-        if self.playlists is None:
-            raise XmlElementNotInitializedError("playlists")
-
-        hex_id = f"{int(playlist_id):X}"
-        element = self.playlists.find(f'.//NODE[@Id="{hex_id}"]')
-        if element is None:
-            raise ValueError(f"Playlist with ID {playlist_id} ({hex_id}) not found.")
-
-        attribs = dict()
-        if parent_id is not None:
-            attribs["ParentId"] = f"{int(parent_id):X}" if parent_id != "root" else "0"
-        if attribute is not None:
-            attribs["Attribute"] = str(attribute)
-        if updated_at is not None:
-            attribs["Timestamp"] = str(int(updated_at.timestamp() * 1000))
-        if lib_type is not None:
-            attribs["Lib_Type"] = str(lib_type)
-        if check_type is not None:
-            attribs["CheckType"] = str(check_type)
-
-        element.attrib.update(attribs)
-        self._changed = True
+        pass
 
     def to_string(self, indent: str = None) -> str:
-        text: str = pretty_xml(self.root, indent, encoding="utf-8")
-        return text
+        pass
 
     def save(self, path: Union[str, Path] = None, indent: str = None) -> None:
-        if path is None:
-            path = self.path
-        path = str(path)
-
-        string = self.to_string(indent)
-        with open(path, "w") as fh:
-            fh.write(string)
-        self._changed = False
+        pass

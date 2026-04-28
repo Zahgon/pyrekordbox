@@ -65,34 +65,11 @@ class FileType(IntEnum):
 
 def datetime_to_str(value: datetime) -> str:
     # Convert to UTC timezone string
-    s = value.astimezone(timezone.utc).isoformat().replace("T", " ")
-    # Get the timezone info (last 6 characters of the string)
-    tzinfo = s[-6:]
-    s = s[:-9] + " " + tzinfo
-    return s
+    pass
 
 
 def string_to_datetime(value: str) -> datetime:
-    try:
-        # Normalize 'Z' (Zulu/UTC) to '+00:00' for fromisoformat compatibility
-        if value.endswith("Z"):
-            value = value[:-1] + "+00:00"
-        dt = datetime.fromisoformat(value)
-    except ValueError:
-        if len(value.strip()) > 23:
-            # Handles formats like:
-            # "2025-04-12 19:11:29.274 -05:00 (Central Daylight Time)"
-            datestr, tzinfo = value[:23], value[23:30]
-            datestr = datestr.strip()
-            tzinfo = tzinfo.strip()
-            if tzinfo == "Z":
-                tzinfo = "+00:00"
-            assert re.match(r"^[+-]?\d{1,2}:\d{2}", tzinfo), f"Invalid tzinfo: {tzinfo}"
-            datestr = datestr + tzinfo
-        else:
-            datestr = value.strip()
-        dt = datetime.fromisoformat(datestr)
-    return dt.astimezone().replace(tzinfo=None)
+    pass
 
 
 class DateTime(TypeDecorator):  # type: ignore[type-arg]
@@ -106,12 +83,10 @@ class DateTime(TypeDecorator):  # type: ignore[type-arg]
     cache_ok = True
 
     def process_bind_param(self, value: datetime, dialect: Dialect) -> str:  # type: ignore[override]
-        return datetime_to_str(value)
+        pass
 
     def process_result_value(self, value: str, dialect: Dialect) -> Optional[datetime]:  # type: ignore[override]
-        if value:
-            return string_to_datetime(value)
-        return None
+        pass
 
 
 # -- Base- and Mixin classes -----------------------------------------------------------
@@ -125,18 +100,17 @@ class Base(DeclarativeBase):
 
     @classmethod
     def create(cls, **kwargs: Any):  # type: ignore # noqa: ANN206
-        self = cls(**kwargs)
-        return self
+        pass
 
     @classmethod
     def columns(cls) -> List[str]:
         """Returns a list of all column names without the relationships."""
-        return [column.name for column in inspect(cls).c]
+        pass
 
     @classmethod
     def relationships(cls) -> List[str]:
         """Returns a list of all relationship names."""
-        return [column.key for column in inspect(cls).relationships]  # noqa
+        pass
 
     @classmethod
     def __get_keys__(cls) -> List[str]:  # pragma: no cover
@@ -148,9 +122,7 @@ class Base(DeclarativeBase):
     @classmethod
     def keys(cls) -> List[str]:  # pragma: no cover
         """Returns a list of all column names including the relationships."""
-        if not cls.__keys__:  # Cache the keys
-            cls.__keys__ = cls.__get_keys__()
-        return cls.__keys__
+        pass
 
     def __iter__(self) -> Iterator[str]:
         """Iterates over all columns and relationship names."""
@@ -164,23 +136,17 @@ class Base(DeclarativeBase):
 
     def values(self) -> List[Any]:
         """Returns a list of all column values including the relationships."""
-        return [self.__getitem__(key) for key in self.keys()]
+        pass
 
     def items(self) -> Iterator[Tuple[str, Any]]:
-        for key in self.__iter__():
-            yield key, self.__getitem__(key)
+        pass
 
     def to_dict(self) -> Dict[str, Any]:
         """Returns a dictionary of all column names and values."""
-        return {key: self.__getitem__(key) for key in self.columns()}
+        pass
 
     def pformat(self, indent: str = "   ") -> str:  # pragma: no cover
-        lines = [f"{self.__tablename__}"]
-        columns = self.columns()
-        w = max(len(col) for col in columns)
-        for col in columns:
-            lines.append(f"{indent}{col:<{w}} {self.__getitem__(col)}")
-        return "\n".join(lines)
+        pass
 
 
 # -- Table declarations ----------------------------------------------------------------

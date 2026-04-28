@@ -49,13 +49,7 @@ T = TypeVar("T", bound=models.Base)
 
 
 def _parse_query_result(query: Query[T], kwargs: Dict[str, Any]) -> Any:
-    if "ID" in kwargs or "registry_id" in kwargs:
-        try:
-            result: T = query.one()
-            return result
-        except NoResultFound:
-            return None
-    return query
+    pass
 
 
 class SessionNotInitializedError(Exception):
@@ -178,17 +172,15 @@ class MasterDatabase:
     @property
     def no_autoflush(self) -> Any:
         """Creates a no-autoflush context."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        return self.session.no_autoflush
+        pass
 
     @property
     def db_directory(self) -> Path:
-        return self._db_dir
+        pass
 
     @property
     def share_directory(self) -> Path:
-        return self._share_dir
+        pass
 
     def open(self) -> None:
         """Open the database by instantiating a new session using the SQLAchemy engine.
@@ -201,19 +193,11 @@ class MasterDatabase:
         >>> db.close()
         >>> db.open()
         """
-        if self.session is None:
-            self.session = Session(bind=self.engine)
-            self.registry.clear_buffer()
+        pass
 
     def close(self) -> None:
         """Close the currently active session."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        for key in self._events:
-            self.unregister_event(key)
-        self.registry.clear_buffer()
-        self.session.close()
-        self.session = None
+        pass
 
     def __enter__(self) -> "MasterDatabase":
         return self
@@ -237,10 +221,7 @@ class MasterDatabase:
         fn : callable
             The event callback method.
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        event.listen(self.session, identifier, fn)
-        self._events[identifier] = fn
+        pass
 
     def unregister_event(self, identifier: str) -> None:
         """Removes an existing session event callback.
@@ -250,10 +231,7 @@ class MasterDatabase:
         identifier : str
             The identifier of the event
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        fn = self._events[identifier]
-        event.remove(self.session, identifier, fn)
+        pass
 
     def query(self, *entities: Any, **kwargs: Any) -> Any:
         """Creates a new SQL query for the given entities.
@@ -282,9 +260,7 @@ class MasterDatabase:
         >>> db = MasterDatabase()
         >>> query = db.query(DjmdContent.Title)
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        return self.session.query(*entities, **kwargs)
+        pass
 
     def add(self, instance: models.Base) -> None:
         """Add an element to the Rekordbox database.
@@ -294,10 +270,7 @@ class MasterDatabase:
         instance : models.Base
             The table entry to add.
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.add(instance)
-        self.registry.on_create(instance)
+        pass
 
     def delete(self, instance: models.Base) -> None:
         """Delete an element from the Rekordbox database.
@@ -307,10 +280,7 @@ class MasterDatabase:
         instance : models.Base
             The table entry to delte.
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.delete(instance)
-        self.registry.on_delete(instance)
+        pass
 
     def get_local_usn(self) -> int:
         """Returns the local sequence number (update count) of Rekordbox.
@@ -324,7 +294,7 @@ class MasterDatabase:
         usn : int
             The value of the local update count.
         """
-        return self.registry.get_local_update_count()
+        pass
 
     def set_local_usn(self, usn: int) -> None:
         """Sets the local sequence number (update count) of Rekordbox.
@@ -334,7 +304,7 @@ class MasterDatabase:
         usn : int or str
             The new update sequence number.
         """
-        self.registry.set_local_update_count(usn)
+        pass
 
     def increment_local_usn(self, num: int = 1) -> int:
         """Increments the local update sequence number (update count) of Rekordbox.
@@ -362,7 +332,7 @@ class MasterDatabase:
         >>> db.get_local_usn()
         70501
         """
-        return self.registry.increment_local_update_count(num)
+        pass
 
     def autoincrement_usn(self, set_row_usn: bool = True) -> int:
         """Auto-increments the local USN for all uncommited changes.
@@ -392,13 +362,11 @@ class MasterDatabase:
         >>> db.get_local_usn()
         70502
         """
-        return self.registry.autoincrement_local_update_count(set_row_usn)
+        pass
 
     def flush(self) -> None:
         """Flushes the buffer of the SQLAlchemy session instance."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.flush()
+        pass
 
     def commit(self, autoinc: bool = True) -> None:
         """Commit the changes made to the database.
@@ -413,80 +381,37 @@ class MasterDatabase:
         --------
         autoincrement_usn : Auto-increments the local Rekordbox USN's.
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        pid = get_rekordbox_pid()
-        if pid:
-            raise RuntimeError(
-                "Rekordbox is running. Please close Rekordbox before commiting changes."
-            )
-        if autoinc:
-            self.registry.autoincrement_local_update_count(set_row_usn=True)
-        self.session.commit()
-        self.registry.clear_buffer()
-
-        # Update the masterPlaylists6.xml file
-        if self.playlist_xml is not None:
-            # Sync the updated_at values of the playlists in the DB and the XML file
-            for pl in self.get_playlist():
-                plxml = self.playlist_xml.get(pl.ID)
-                if plxml is not None:
-                    ts = plxml["Timestamp"]
-                    diff = pl.updated_at - ts
-                    if abs(diff.total_seconds()) > 1:
-                        logger.debug("Updating updated_at of playlist %s in XML", pl.ID)
-                        self.playlist_xml.update(pl.ID, updated_at=pl.updated_at)
-                else:
-                    # Dont warn for special playlists
-                    if pl.ID not in SPECIAL_PLAYLIST_IDS:
-                        logger.warning(
-                            f"Playlist {pl.ID} not found in masterPlaylists6.xml! "
-                            "Did you add it manually? "
-                            "Use the create_playlist method instead."
-                        )
-
-            # Save the XML file if it was modified
-            if self.playlist_xml.modified:
-                self.playlist_xml.save()
+        pass
 
     def rollback(self) -> None:
         """Rolls back the uncommited changes to the database."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.rollback()
-        self.registry.clear_buffer()
+        pass
 
     # -- Table queries -----------------------------------------------------------------
 
     def get_active_censor(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdActiveCensor`` table."""
-        query = self.query(models.DjmdActiveCensor).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_album(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdAlbum`` table."""
-        query = self.query(models.DjmdAlbum).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_artist(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdArtist`` table."""
-        query = self.query(models.DjmdArtist).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_category(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdCategory`` table."""
-        query = self.query(models.DjmdCategory).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_color(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdColor`` table."""
-        query = self.query(models.DjmdColor).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_content(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdContent`` table."""
-        query = self.query(models.DjmdContent).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     # noinspection PyUnresolvedReferences
     def search_content(self, text: str) -> List[DjmdContent]:
@@ -514,112 +439,67 @@ class MasterDatabase:
         results : list[DjmdContent]
             The resulting content elements.
         """
-        # Search standard columns
-        query = self.query(models.DjmdContent).filter(
-            or_(
-                DjmdContent.Title.contains(text),
-                DjmdContent.Commnt.contains(text),
-                DjmdContent.SearchStr.contains(text),
-            )
-        )
-        results = set(query.all())
-
-        # Search artist (Artist, OrgArtist, Composer and Remixer)
-        artist_attrs = ["Artist", "OrgArtist", "Composer", "Remixer"]
-        for attr in artist_attrs:
-            query = self.query(DjmdContent).join(getattr(DjmdContent, attr))
-            results.update(query.filter(models.DjmdArtist.Name.contains(text)).all())
-
-        # Search album
-        query = self.query(DjmdContent).join(DjmdContent.Album)
-        results.update(query.filter(models.DjmdAlbum.Name.contains(text)).all())
-
-        # Search Genre
-        query = self.query(DjmdContent).join(DjmdContent.Genre)
-        results.update(query.filter(models.DjmdGenre.Name.contains(text)).all())
-
-        # Search Key
-        query = self.query(DjmdContent).join(DjmdContent.Key)
-        results.update(query.filter(models.DjmdKey.ScaleName.contains(text)).all())
-
-        result_list: List[DjmdContent] = list(results)
-        result_list.sort(key=lambda x: x.ID)
-        return result_list
+        pass
 
     def get_cue(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdCue`` table."""
-        query = self.query(models.DjmdCue).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_device(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdDevice`` table."""
-        query = self.query(models.DjmdDevice).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_genre(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdGenre`` table."""
-        query = self.query(models.DjmdGenre).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_history(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdHistory`` table."""
-        query = self.query(models.DjmdHistory).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_history_songs(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSongHistory`` table."""
-        query = self.query(models.DjmdSongHistory).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_hot_cue_banklist(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdHotCueBanklist`` table."""
-        query = self.query(models.DjmdHotCueBanklist).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_hot_cue_banklist_songs(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSongHotCueBanklist`` table."""
-        query = self.query(models.DjmdSongHotCueBanklist).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_key(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdKey`` table."""
-        query = self.query(models.DjmdKey).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_label(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdLabel`` table."""
-        query = self.query(models.DjmdLabel).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_menu_items(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdMenuItems`` table."""
-        query = self.query(models.DjmdMenuItems).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_mixer_param(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdMixerParam`` table."""
-        query = self.query(models.DjmdMixerParam).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_my_tag(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdMyTag`` table."""
-        query = self.query(models.DjmdMyTag).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_my_tag_songs(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSongMyTag`` table."""
-        query = self.query(models.DjmdSongMyTag).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_playlist(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdPlaylist`` table."""
-        query = self.query(models.DjmdPlaylist).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_playlist_songs(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSongPlaylist`` table."""
-        query = self.query(models.DjmdSongPlaylist).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_playlist_contents(self, playlist: PlaylistLike, *entities: models.Base) -> Any:
         """Return the contents of a regular or smart playlist.
@@ -653,111 +533,71 @@ class MasterDatabase:
         >>> db.get_playlist_contents(pl, DjmdContent.ID).all()
         [('12345678',), ('23456789',)]
         """
-        plist: DjmdPlaylist
-        if isinstance(playlist, (int, str)):
-            plist = self.get_playlist(ID=playlist)
-        else:
-            plist = playlist
-
-        if plist.is_folder:
-            raise ValueError(f"Playlist {plist} is a playlist folder.")
-
-        if not entities:
-            entities = [
-                DjmdContent,
-            ]  # type: ignore[assignment]
-
-        if plist.is_smart_playlist:
-            smartlist = SmartList()
-            smartlist.parse(plist.SmartList)
-            filter_clause = smartlist.filter_clause()
-        else:
-            sub_query = self.query(models.DjmdSongPlaylist.ContentID).filter(
-                models.DjmdSongPlaylist.PlaylistID == plist.ID
-            )
-            filter_clause = DjmdContent.ID.in_(select(sub_query.subquery()))
-
-        return self.query(*entities).filter(filter_clause)
+        pass
 
     def get_property(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdProperty`` table."""
-        query = self.query(models.DjmdProperty).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_related_tracks(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdRelatedTracks`` table."""
-        query = self.query(models.DjmdRelatedTracks).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_related_tracks_songs(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSongRelatedTracks`` table."""
-        query = self.query(models.DjmdSongRelatedTracks).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_sampler(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSampler`` table."""
-        query = self.query(models.DjmdSampler).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_sampler_songs(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSongSampler`` table."""
-        query = self.query(models.DjmdSongSampler).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_tag_list_songs(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSongTagList`` table."""
-        query = self.query(models.DjmdSongTagList).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_sort(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``DjmdSort`` table."""
-        query = self.query(models.DjmdSort).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_agent_registry(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``AgentRegistry`` table."""
-        query = self.query(models.AgentRegistry).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_cloud_agent_registry(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``CloudAgentRegistry`` table."""
-        query = self.query(models.CloudAgentRegistry).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_content_active_censor(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``ContentActiveCensor`` table."""
-        query = self.query(models.ContentActiveCensor).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_content_cue(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``ContentCue`` table."""
-        query = self.query(models.ContentCue).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_content_file(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``ContentFile`` table."""
-        query = self.query(models.ContentFile).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_hot_cue_banklist_cue(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``HotCueBanklistCue`` table."""
-        query = self.query(models.HotCueBanklistCue).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_image_file(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``ImageFile`` table."""
-        query = self.query(models.ImageFile).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_setting_file(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``SettingFile`` table."""
-        query = self.query(models.SettingFile).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     def get_uuid_map(self, **kwargs: Any) -> Any:
         """Creates a filtered query for the ``UuidIDMap`` table."""
-        query = self.query(models.UuidIDMap).filter_by(**kwargs)
-        return _parse_query_result(query, kwargs)
+        pass
 
     # -- Database updates --------------------------------------------------------------
 
@@ -765,23 +605,7 @@ class MasterDatabase:
         self, table: Type[models.Base], is_28_bit: bool = True, id_field_name: str = "ID"
     ) -> int:
         """Generates an unused ID for the given table."""
-        max_tries = 1000000
-        for _ in range(max_tries):
-            # Generate random ID
-            buf = secrets.token_bytes(4)
-            id_ = (buf[0] << 24) + (buf[1] << 16) + (buf[2] << 8) + buf[3] >> 0
-            if is_28_bit:
-                id_ = id_ >> 4
-            if id_ < 100:
-                continue
-            # Check if ID is already used
-            id_field = getattr(table, id_field_name)
-            query = self.query(id_field).filter(id_field == id_)
-            used = self.query(query.exists()).scalar()
-            if not used:
-                return id_
-
-        raise ValueError("Could not generate unused ID")
+        pass
 
     def add_to_playlist(
         self, playlist: PlaylistLike, content: ContentLike, track_no: int = None
@@ -829,81 +653,7 @@ class MasterDatabase:
         >>> new_song.TrackNo
         1
         """
-        plist: DjmdPlaylist
-        cont: DjmdContent
-        if isinstance(playlist, (int, str)):
-            plist = self.get_playlist(ID=playlist)
-        else:
-            plist = playlist
-
-        if isinstance(content, (int, str)):
-            cont = self.get_content(ID=content)
-        else:
-            cont = content
-
-        # Check playlist attribute (can't be folder or smart playlist)
-        if plist.Attribute != 0:
-            raise ValueError("Playlist must be a normal playlist")
-
-        uuid = str(uuid4())
-        id_ = str(uuid4())
-        now = datetime.datetime.now()
-        nsongs = self.query(models.DjmdSongPlaylist).filter_by(PlaylistID=plist.ID).count()
-        if track_no is not None:
-            insert_at_end = False
-            track_no = int(track_no)
-            if track_no < 1:
-                raise ValueError("Track number must be greater than 0")
-            if track_no > nsongs + 1:
-                raise ValueError(f"Track number too high, parent contains {nsongs} items")
-        else:
-            insert_at_end = True
-            track_no = nsongs + 1
-
-        cid = cont.ID
-        pid = plist.ID
-
-        logger.info("Adding content with ID=%s to playlist with ID=%s:", cid, pid)
-        logger.debug("Content ID:  %s", cid)
-        logger.debug("Playlist ID: %s", pid)
-        logger.debug("ID:          %s", id_)
-        logger.debug("UUID:        %s", uuid)
-        logger.debug("TrackNo:     %s", track_no)
-
-        moved = list()
-        if not insert_at_end:
-            self.registry.disable_tracking()
-            # Update track numbers higher than the removed track
-            query = (
-                self.query(models.DjmdSongPlaylist)
-                .filter(
-                    models.DjmdSongPlaylist.PlaylistID == plist.ID,
-                    models.DjmdSongPlaylist.TrackNo >= track_no,
-                )
-                .order_by(models.DjmdSongPlaylist.TrackNo)
-            )
-            for other_song in query:
-                other_song.TrackNo += 1
-                other_song.updated_at = now
-                moved.append(other_song)
-            self.registry.enable_tracking()
-
-        # Add song to playlist
-        song: models.DjmdSongPlaylist = models.DjmdSongPlaylist.create(
-            ID=id_,
-            PlaylistID=str(pid),
-            ContentID=str(cid),
-            TrackNo=track_no,
-            UUID=uuid,
-            created_at=now,
-            updated_at=now,
-        )
-        self.add(song)
-        if not insert_at_end:
-            moved.append(song)
-            self.registry.on_move(moved)
-
-        return song
+        pass
 
     def remove_from_playlist(
         self,
@@ -931,47 +681,7 @@ class MasterDatabase:
         >>> song = pl.Songs[0]
         >>> db.remove_from_playlist(pl, song)
         """
-        plist: DjmdPlaylist
-        plist_song: DjmdSongPlaylist
-        if isinstance(playlist, (int, str)):
-            plist = self.get_playlist(ID=playlist)
-        else:
-            plist = playlist
-
-        if isinstance(song, (int, str)):
-            plist_song = self.query(models.DjmdSongPlaylist).filter_by(ID=song).one()
-        else:
-            plist_song = song
-
-        if not isinstance(plist_song, models.DjmdSongPlaylist):
-            raise ValueError(
-                "Playlist must be a DjmdSongPlaylist or corresponding playlist song ID!"
-            )
-
-        logger.info("Removing song with ID=%s from playlist with ID=%s", plist_song.ID, plist.ID)
-        now = datetime.datetime.now()
-        # Remove track from playlist
-        track_no = plist_song.TrackNo
-        self.delete(plist_song)
-        self.commit()
-        # Update track numbers higher than the removed track
-        query = (
-            self.query(models.DjmdSongPlaylist)
-            .filter(
-                models.DjmdSongPlaylist.PlaylistID == plist.ID,
-                models.DjmdSongPlaylist.TrackNo > track_no,
-            )
-            .order_by(models.DjmdSongPlaylist.TrackNo)
-        )
-        moved = list()
-        with self.registry.disabled():
-            for other_song in query:
-                other_song.TrackNo -= 1
-                other_song.updated_at = now
-                moved.append(other_song)
-
-        if moved:
-            self.registry.on_move(moved)
+        pass
 
     def move_song_in_playlist(
         self,
@@ -1020,67 +730,7 @@ class MasterDatabase:
         >>> [s.Content.Title for s in sorted(pl.Songs, key=lambda x: x.TrackNo)]  # noqa
         ['Demo Track 1', 'HORN', 'NOISE', 'Demo Track 2']
         """
-        plist: DjmdPlaylist
-        plist_song: DjmdSongPlaylist
-        if isinstance(playlist, (int, str)):
-            plist = self.get_playlist(ID=playlist)
-        else:
-            plist = playlist
-
-        if isinstance(song, (int, str)):
-            plist_song = self.query(models.DjmdSongPlaylist).filter_by(ID=song).one()
-        else:
-            plist_song = song
-
-        nsongs = self.query(models.DjmdSongPlaylist).filter_by(PlaylistID=plist.ID).count()
-        if new_track_no < 1:
-            raise ValueError("Track number must be greater than 0")
-        if new_track_no > nsongs + 1:
-            raise ValueError(f"Track number too high, parent contains {nsongs} items")
-        logger.info(
-            "Moving song with ID=%s in playlist with ID=%s to %s",
-            plist_song.ID,
-            plist.ID,
-            new_track_no,
-        )
-        now = datetime.datetime.now()
-        old_track_no = plist_song.TrackNo
-
-        self.registry.disable_tracking()
-        moved = list()
-        if new_track_no > old_track_no:
-            query = (
-                self.query(models.DjmdSongPlaylist)
-                .filter(
-                    models.DjmdSongPlaylist.PlaylistID == plist.ID,
-                    old_track_no < models.DjmdSongPlaylist.TrackNo,
-                    models.DjmdSongPlaylist.TrackNo <= new_track_no,
-                )
-                .order_by(models.DjmdSongPlaylist.TrackNo)
-            )
-            for other_song in query:
-                other_song.TrackNo -= 1
-                other_song.updated_at = now
-                moved.append(other_song)
-        elif new_track_no < old_track_no:
-            query = self.query(models.DjmdSongPlaylist).filter(
-                models.DjmdSongPlaylist.PlaylistID == plist.ID,
-                new_track_no <= models.DjmdSongPlaylist.TrackNo,
-                models.DjmdSongPlaylist.TrackNo < old_track_no,
-            )
-            for other_song in query:
-                other_song.TrackNo += 1
-                other_song.updated_at = now
-                moved.append(other_song)
-        else:
-            return
-
-        plist_song.TrackNo = new_track_no
-        plist_song.updated_at = now
-        moved.append(song)
-
-        self.registry.enable_tracking()
-        self.registry.on_move(moved)
+        pass
 
     def _create_playlist(
         self,
@@ -1092,91 +742,7 @@ class MasterDatabase:
         attribute: int = None,
     ) -> DjmdPlaylist:
         """Creates a new playlist object."""
-        table = models.DjmdPlaylist
-        id_ = str(self.generate_unused_id(table, is_28_bit=True))
-        uuid = str(uuid4())
-        attrib = int(attribute) if attribute is not None else 0
-        now = datetime.datetime.now()
-        if smart_list is not None:
-            # Set the playlist ID in the smart list and generate XML
-            smart_list.playlist_id = id_
-            smart_list_xml = smart_list.to_xml()
-        else:
-            smart_list_xml = None
-
-        if parent is None:
-            # If no parent is given, use root playlist
-            parent_id = "root"
-        elif isinstance(parent, models.DjmdPlaylist):
-            # Check if parent is a folder
-            parent_id = parent.ID
-            if parent.Attribute != 1:
-                raise ValueError("Parent is not a folder")
-        else:
-            # Check if parent exists and is a folder
-            parent_id = str(parent)
-            query = self.query(table.ID).filter(table.ID == parent_id, table.Attribute == 1)
-            if not self.query(query.exists()).scalar():
-                raise ValueError("Parent does not exist or is not a folder")
-
-        n = self.get_playlist(ParentID=parent_id).count()
-        logger.debug("Parent playlist with ID=%s contains %s items", parent_id, n)
-
-        if seq is None:
-            # New playlist is last in parents
-            seq = n + 1
-            insert_at_end = True
-        else:
-            # Check if sequence number is valid
-            insert_at_end = False
-            if seq < 1:
-                raise ValueError("Sequence number must be greater than 0")
-            elif seq > n + 1:
-                raise ValueError(f"Sequence number too high, parent contains {n} items")
-
-        logger.debug("ID:          %s", id_)
-        logger.debug("UUID:        %s", uuid)
-        logger.debug("Name:        %s", name)
-        logger.debug("Parent ID:   %s", parent_id)
-        logger.debug("Seq:         %s", seq)
-        logger.debug("Attribute:   %s", attrib)
-        logger.debug("Smart List:  %s", smart_list_xml)
-        logger.debug("Image Path:  %s", image_path)
-
-        # Update seq numbers higher than the new seq number
-        if not insert_at_end:
-            query = self.query(models.DjmdPlaylist).filter(
-                models.DjmdPlaylist.ParentID == parent_id,
-                models.DjmdPlaylist.Seq >= seq,
-            )
-            for pl in query:
-                pl.Seq += 1
-                with self.registry.disabled():
-                    pl.updated_at = now
-
-        # Add new playlist to database
-        # First create with name 'New playlist'
-        playlist: DjmdPlaylist = table.create(
-            ID=id_,
-            Seq=seq,
-            Name="New playlist",
-            ImagePath=image_path,
-            Attribute=attrib,
-            ParentID=parent_id,
-            SmartList=smart_list_xml,
-            UUID=uuid,
-            created_at=now,
-            updated_at=now,
-        )
-        self.add(playlist)
-        # Then update with correct name for correct USN
-        playlist.Name = name
-
-        # Update masterPlaylists6.xml
-        if self.playlist_xml is not None:
-            self.playlist_xml.add(id_, parent_id, attrib, now, lib_type=0, check_type=0)
-
-        return playlist
+        pass
 
     def create_playlist(
         self, name: str, parent: PlaylistLike = None, seq: int = None, image_path: str = None
@@ -1223,8 +789,7 @@ class MasterDatabase:
         >>> pl.ParentID
         '123456'
         """
-        logger.info("Creating playlist %s", name)
-        return self._create_playlist(name, seq, image_path, parent, attribute=PlaylistType.PLAYLIST)
+        pass
 
     def create_playlist_folder(
         self, name: str, parent: PlaylistLike = None, seq: int = None, image_path: str = None
@@ -1265,8 +830,7 @@ class MasterDatabase:
         >>> folder2.ParentID
         '123456'
         """
-        logger.info("Creating playlist folder %s", name)
-        return self._create_playlist(name, seq, image_path, parent, attribute=PlaylistType.FOLDER)
+        pass
 
     def create_smart_playlist(
         self,
@@ -1315,10 +879,7 @@ class MasterDatabase:
         >>> pl.SmartList[:72]
         '<NODE Id="123456789" LogicalOperator="1" AutomaticUpdate="1"><CONDITION '
         """
-        logger.info("Creating smart playlist %s", name)
-        return self._create_playlist(
-            name, seq, image_path, parent, smart_list, PlaylistType.SMART_PLAYLIST
-        )
+        pass
 
     def delete_playlist(self, playlist: PlaylistLike) -> None:
         """Deletes a playlist or playlist folder from the database.
@@ -1342,64 +903,7 @@ class MasterDatabase:
         >>> folder = db.get_playlist(Name="My Folder").one()
         >>> db.delete_playlist(folder)
         """
-        plist: DjmdPlaylist
-        if isinstance(playlist, (int, str)):
-            plist = self.get_playlist(ID=playlist)
-        else:
-            plist = playlist
-        if not isinstance(plist, DjmdPlaylist):
-            raise ValueError("Playlist must be a DjmdPlaylist or corresponding playlist ID!")
-
-        if plist.Attribute == 1:
-            logger.info("Deleting playlist folder '%s' with ID=%s", plist.Name, plist.ID)
-        else:
-            logger.info("Deleting playlist '%s' with ID=%s", plist.Name, plist.ID)
-
-        now = datetime.datetime.now()
-        seq = plist.Seq
-        parent_id = plist.ParentID
-
-        self.registry.disable_tracking()
-        # Update seq numbers higher than the deleted seq number
-        query = (
-            self.query(models.DjmdPlaylist)
-            .filter(
-                models.DjmdPlaylist.ParentID == parent_id,
-                models.DjmdPlaylist.Seq > seq,
-            )
-            .order_by(models.DjmdPlaylist.Seq)
-        )
-        moved = list()
-        for pl in query:
-            pl.Seq -= 1
-            pl.updated_at = now
-            moved.append(pl)
-        moved.append(plist)
-
-        children = [plist]
-        # Get all child playlist IDs
-        child_ids = list()
-        while len(children):
-            new_children = list()
-            for child in children:
-                child_ids.append(child.ID)
-                new_children.extend(list(child.Children))
-            children = new_children
-
-        # First ID in 'child_ids' is always the deleted playlist, others are children
-
-        # Remove playlist from masterPlaylists6.xml
-        if self.playlist_xml is not None:
-            for pid in child_ids:
-                self.playlist_xml.remove(pid)
-
-        # Remove playlist from database
-        self.delete(plist)
-        self.registry.enable_tracking()
-        if len(child_ids) > 1:
-            # The playlist folder had children: one extra USN increment
-            self.registry.on_delete(child_ids[1:])
-        self.registry.on_delete(moved)
+        pass
 
     def move_playlist(
         self, playlist: PlaylistLike, parent: PlaylistLike = None, seq: int = None
@@ -1447,149 +951,7 @@ class MasterDatabase:
         >>> db.get_playlist(ParentID=parent.ID).all()
         ['Playlist 1']
         """
-        if parent is None and seq is None:
-            raise ValueError("Either parent or seq must be given")
-        plist: DjmdPlaylist
-        seqence: int
-
-        if isinstance(playlist, (int, str)):
-            plist = self.get_playlist(ID=playlist)
-        else:
-            plist = playlist
-        now = datetime.datetime.now()
-        table = models.DjmdPlaylist
-
-        if parent is None:
-            # If no parent is given, keep the current parent
-            parent_id = plist.ParentID
-        elif isinstance(parent, models.DjmdPlaylist):
-            # Check if parent is a folder
-            parent_id = parent.ID
-            if parent.Attribute != 1:
-                raise ValueError("Parent is not a folder")
-        else:
-            # Check if parent exists and is a folder
-            parent_id = str(parent)
-            query = self.query(table.ID).filter(table.ID == parent_id, table.Attribute == 1)
-            if not self.query(query.exists()).scalar():
-                raise ValueError("Parent does not exist or is not a folder")
-
-        n = self.get_playlist(ParentID=parent_id).count()
-        old_seq = plist.Seq
-
-        if parent_id != plist.ParentID:
-            # Move to new parent
-
-            old_parent_id = plist.ParentID
-            if seq is None:
-                # New playlist is last in parents
-                seqence = n + 1
-                insert_at_end = True
-            else:
-                seqence = seq
-                # Check if sequence number is valid
-                insert_at_end = False
-                if seqence < 1:
-                    raise ValueError("Sequence number must be greater than 0")
-                elif seqence > n + 1:
-                    raise ValueError(f"Sequence number too high, parent contains {n} items")
-
-            if not insert_at_end:
-                # Get all playlists with seq between old_seq and seq
-                query = (
-                    self.query(models.DjmdPlaylist)
-                    .filter(
-                        models.DjmdPlaylist.ParentID == parent_id,
-                        models.DjmdPlaylist.Seq >= seq,
-                    )
-                    .order_by(models.DjmdPlaylist.Seq)
-                )
-                other_playlists = query.all()
-            # Set seq number and update time *before* other playlists to ensure
-            # right USN increment order
-            plist.ParentID = parent_id
-            with self.registry.disabled():
-                plist.Seq = seqence
-                plist.updated_at = now
-
-            if not insert_at_end:
-                # Update seq numbers higher than the new seq number in *new* parent
-                # noinspection PyUnboundLocalVariable
-                for pl in other_playlists:
-                    # Update time of other playlists are left unchanged
-                    pl.Seq += 1
-                    # Each move counts as one USN increment, so disable for update time
-                    with self.registry.disabled():
-                        pl.updated_at = now
-
-            # Update seq numbers higher than the old seq number in *old* parent
-            # USN is not updated here
-            self.registry.disable_tracking()
-            query = (
-                self.query(models.DjmdPlaylist)
-                .filter(
-                    models.DjmdPlaylist.ParentID == old_parent_id,
-                    models.DjmdPlaylist.Seq > old_seq,
-                )
-                .order_by(models.DjmdPlaylist.Seq)
-            )
-            for pl in query:
-                # Update time of other playlists are left unchanged
-                pl.Seq -= 1
-                pl.updated_at = now
-            self.registry.enable_tracking()
-
-        else:
-            # Keep parent, only change seq number
-            if seq is None:
-                raise ValueError("Sequence number must be given")
-            seqence = seq
-            if seqence < 1:
-                raise ValueError("Sequence number must be greater than 0")
-            elif seqence > n + 1:
-                raise ValueError(f"Sequence number too high, parent contains {n} items")
-
-            if seqence > old_seq:
-                # Get all playlists with seq between old_seq and seq
-                query = (
-                    self.query(models.DjmdPlaylist)
-                    .filter(
-                        models.DjmdPlaylist.ParentID == plist.ParentID,
-                        old_seq < models.DjmdPlaylist.Seq,
-                        models.DjmdPlaylist.Seq <= seqence,
-                    )
-                    .order_by(models.DjmdPlaylist.Seq)
-                )
-                other_playlists = query.all()
-                delta_seq = -1
-            elif seqence < old_seq:
-                query = (
-                    self.query(models.DjmdPlaylist)
-                    .filter(
-                        models.DjmdPlaylist.ParentID == plist.ParentID,
-                        seqence <= models.DjmdPlaylist.Seq,
-                        models.DjmdPlaylist.Seq < old_seq,
-                    )
-                    .order_by(models.DjmdPlaylist.Seq)
-                )
-                other_playlists = query.all()
-                delta_seq = +1
-            else:
-                return
-
-            # Set seq number and update time *before* other playlists to ensure
-            # right USN increment order
-            plist.Seq = seqence
-            # Each move counts as one USN increment, so disable for update time
-            with self.registry.disabled():
-                plist.updated_at = now
-
-            # Set seq number and update time for playlists between old_seq and seq
-            for pl in other_playlists:
-                pl.Seq += delta_seq
-                # Each move counts as one USN increment, so disable for update time
-                with self.registry.disabled():
-                    pl.updated_at = now
+        pass
 
     def rename_playlist(self, playlist: PlaylistLike, name: str) -> None:
         """Renames a playlist or playlist folder.
@@ -1619,18 +981,7 @@ class MasterDatabase:
         >>> [pl.Name for pl in playlists]  # noqa
         ['Playlist new', 'Playlist 2']
         """
-        pl: DjmdPlaylist
-        if isinstance(playlist, (int, str)):
-            pl = self.get_playlist(ID=playlist)
-        else:
-            pl = playlist
-
-        now = datetime.datetime.now()
-        # Update name of playlist
-        pl.Name = name
-        # Update update time: USN not incremented
-        with self.registry.disabled():
-            pl.updated_at = now
+        pass
 
     def add_album(
         self,
@@ -1693,35 +1044,7 @@ class MasterDatabase:
         ...     album = db.add_album(name=name)
         >>> content.AlbumID = album.ID
         """
-        # Check if album already exists
-        query = self.query(models.DjmdAlbum).filter_by(Name=name)
-        if query.count() > 0:
-            raise ValueError(f"Album '{name}' already exists in database")
-
-        # Get artist ID
-        artist_id: Optional[str] = None
-        if artist is not None:
-            art: models.DjmdArtist
-            if isinstance(artist, (int, str)):
-                art = self.get_artist(ID=artist)
-            else:
-                art = artist
-            artist_id = art.ID
-
-        id_ = self.generate_unused_id(models.DjmdAlbum)
-        uuid = str(uuid4())
-        album: models.DjmdAlbum = models.DjmdAlbum.create(
-            ID=id_,
-            Name=name,
-            AlbumArtistID=artist_id,
-            ImagePath=str(image_path) if image_path is not None else None,
-            Compilation=compilation,
-            SearchStr=search_str,
-            UUID=str(uuid),
-        )
-        self.add(album)
-        self.flush()
-        return album
+        pass
 
     def add_artist(self, name: str, search_str: str = None) -> models.DjmdArtist:
         """Adds a new artist to the database.
@@ -1768,19 +1091,7 @@ class MasterDatabase:
         ...     artist = db.add_artist(name=name)
         >>> content.ArtistID = artist.ID
         """
-        # Check if artist already exists
-        query = self.query(models.DjmdArtist).filter_by(Name=name)
-        if query.count() > 0:
-            raise ValueError(f"Artist '{name}' already exists in database")
-
-        id_ = self.generate_unused_id(models.DjmdArtist)
-        uuid = str(uuid4())
-        artist: models.DjmdArtist = models.DjmdArtist.create(
-            ID=id_, Name=name, SearchStr=search_str, UUID=uuid
-        )
-        self.add(artist)
-        self.flush()
-        return artist
+        pass
 
     def add_genre(self, name: str) -> models.DjmdGenre:
         """Adds a new genre to the database.
@@ -1820,17 +1131,7 @@ class MasterDatabase:
         ...     genre = db.add_genre(name=name)
         >>> content.GenreID = genre.ID
         """
-        # Check if genre already exists
-        query = self.query(models.DjmdGenre).filter_by(Name=name)
-        if query.count() > 0:
-            raise ValueError(f"Genre '{name}' already exists in database")
-
-        id_ = self.generate_unused_id(models.DjmdGenre)
-        uuid = str(uuid4())
-        genre: models.DjmdGenre = models.DjmdGenre.create(ID=id_, Name=name, UUID=uuid)
-        self.add(genre)
-        self.flush()
-        return genre
+        pass
 
     def add_label(self, name: str) -> models.DjmdLabel:
         """Adds a new label to the database.
@@ -1870,17 +1171,7 @@ class MasterDatabase:
         ...     label = db.add_label(name=name)
         >>> content.LabelID = label.ID
         """
-        # Check if label already exists
-        query = self.query(models.DjmdLabel).filter_by(Name=name)
-        if query.count() > 0:
-            raise ValueError(f"Label '{name}' already exists in database")
-
-        id_ = self.generate_unused_id(models.DjmdLabel)
-        uuid = str(uuid4())
-        label: models.DjmdLabel = models.DjmdLabel.create(ID=id_, Name=name, UUID=uuid)
-        self.add(label)
-        self.flush()
-        return label
+        pass
 
     def add_content(self, path: PathLike, **kwargs: Any) -> DjmdContent:
         """Adds a new track to the database.
@@ -1912,47 +1203,7 @@ class MasterDatabase:
         >>> db.add_content("/Users/foo/Downloads/banger.mp3", Title="Banger")
         <DjmdContent(123456789 Title=Banger)>
         """
-        path = Path(path)
-        path_string = str(path)
-        query = self.query(models.DjmdContent).filter_by(FolderPath=path_string)
-        if query.count() > 0:
-            raise ValueError(f"Track with path '{path}' already exists in database")
-
-        id_ = self.generate_unused_id(models.DjmdContent)
-        file_id = self.generate_unused_id(models.DjmdContent, id_field_name="rb_file_id")
-        uuid = str(uuid4())
-        content_link = self.get_menu_items(Name="TRACK").one()
-        date_created = datetime.date.today()
-        device = self.get_device().first()
-        file_name_l = path.name
-        file_size = path.stat().st_size
-
-        file_type_string = path.suffix.lstrip(".").upper()
-        try:
-            file_type = getattr(FileType, file_type_string)
-        except ValueError:
-            raise ValueError(f"Invalid file type: {path.suffix}")
-
-        content: DjmdContent = models.DjmdContent.create(
-            ID=id_,
-            UUID=uuid,
-            ContentLink=content_link.rb_local_usn,
-            DateCreated=date_created,
-            DeviceID=device.ID,
-            FileNameL=file_name_l,
-            FileSize=file_size,
-            FileType=file_type.value,
-            FolderPath=path_string,
-            HotCueAutoLoad="on",
-            MasterDBID=device.MasterDBID,
-            MasterSongID=id_,
-            StockDate=date_created,
-            rb_file_id=file_id,
-            **kwargs,
-        )
-        self.add(content)
-        self.flush()
-        return content
+        pass
 
     # ----------------------------------------------------------------------------------
 
@@ -1964,10 +1215,7 @@ class MasterDatabase:
         paths : list[str]
             the file paths of the local MySetting files.
         """
-        paths: List[Path] = list()
-        for item in self.get_setting_file():
-            paths.append(self._db_dir / item.Path.lstrip("/\\"))
-        return paths
+        pass
 
     def get_anlz_dir(self, content: ContentLike) -> Path:
         """Returns the directory path containing the ANLZ analysis files of a track.
@@ -1984,15 +1232,7 @@ class MasterDatabase:
         anlz_dir : Path
             The path of the directory containing the analysis files for the content.
         """
-        cont: DjmdContent
-        if isinstance(content, (int, str)):
-            cont = self.get_content(ID=content)
-        else:
-            cont = content
-
-        dat_path = Path(cont.AnalysisDataPath.strip("\\/"))
-        path: Path = self._share_dir / dat_path.parent
-        return path
+        pass
 
     def get_anlz_paths(self, content: ContentLike) -> Dict[str, Optional[Path]]:
         """Returns all existing ANLZ analysis file paths of a track.
@@ -2010,8 +1250,7 @@ class MasterDatabase:
             The analysis file paths for the content as dictionary. The keys of the
             dictionary are the file types ("DAT", "EXT" or "EX2").
         """
-        root = self.get_anlz_dir(content)
-        return get_anlz_paths(root)
+        pass
 
     def read_anlz_files(self, content: ContentLike) -> Dict[Path, AnlzFile]:
         """Reads all existing ANLZ analysis files of a track.
@@ -2029,8 +1268,7 @@ class MasterDatabase:
             The analysis files for the content as dictionary. The keys of the
             dictionary are the file paths.
         """
-        root = self.get_anlz_dir(content)
-        return read_anlz_files(root)
+        pass
 
     def get_anlz_path(self, content: ContentLike, type_: str) -> Optional[PathLike]:
         """Returns the file path of an ANLZ analysis file of a track.
@@ -2051,9 +1289,7 @@ class MasterDatabase:
             The file path of the analysis file for the content. If the file does not
             exist, None is returned.
         """
-        root = self.get_anlz_dir(content)
-        paths = get_anlz_paths(root)
-        return paths.get(type_.upper(), "")
+        pass
 
     def read_anlz_file(self, content: ContentLike, type_: str) -> Optional[AnlzFile]:
         """Reads an ANLZ analysis file of a track.
@@ -2074,10 +1310,7 @@ class MasterDatabase:
             The analysis file for the content. If the file does not exist, None is
             returned.
         """
-        path = self.get_anlz_path(content, type_)
-        if path:
-            return AnlzFile.parse_file(path)
-        return None
+        pass
 
     def update_content_path(
         self,
@@ -2133,53 +1366,7 @@ class MasterDatabase:
         C:/Music/PioneerDJ/Sampler/PRESET ONESHOT/NOISE.wav
 
         """
-        cont: DjmdContent
-        if isinstance(content, (int, str)):
-            cont = self.get_content(ID=content)
-        else:
-            cont = content
-
-        cid = cont.ID
-
-        path = Path(path)
-        # Check and format path (the database and ANLZ files use "/" as path delimiter)
-        if check_path:
-            assert path.exists()
-        path = str(path).replace("\\", "/")
-        old_path = cont.FolderPath
-        logger.info("Replacing '%s' with '%s' of content [%s]", old_path, path, cid)
-
-        # Update path in ANLZ files
-        anlz_files = self.read_anlz_files(cid)
-        for anlz_path, anlz in anlz_files.items():
-            logger.debug("Updating path of %s: %s", anlz_path, path)
-            anlz.set_path(path)
-
-        # Update path in database (DjmdContent)
-        logger.debug("Updating database file path: %s", path)
-        cont.FolderPath = path
-
-        # Update the OrgFolderPath column with the new path
-        # if the column matches the old_path variable
-        org_folder_path = cont.OrgFolderPath
-        if org_folder_path == old_path:
-            cont.OrgFolderPath = path
-
-        # Update the FileNameL column with the new filename if it changed
-        new_name = path.split("/")[-1]
-        if cont.FileNameL != new_name:
-            cont.FileNameL = new_name
-
-        if save:
-            logger.debug("Saving ANLZ files")
-            # Save ANLZ files
-            for anlz_path, anlz in anlz_files.items():
-                anlz.save(anlz_path)
-
-        if commit:
-            # Commit database changes
-            logger.debug("Committing changes to the database")
-            self.commit()
+        pass
 
     def update_content_filename(
         self,
@@ -2233,17 +1420,7 @@ class MasterDatabase:
         >>> cont.FolderPath == file.get("path")
         True
         """
-        cont: DjmdContent
-        if isinstance(content, (int, str)):
-            cont = self.get_content(ID=content)
-        else:
-            cont = content
-
-        old_path = Path(cont.FolderPath)
-        ext = old_path.suffix
-        new_path = old_path.parent / name
-        new_path = new_path.with_suffix(ext)
-        self.update_content_path(cont, new_path, save, check_path, commit=commit)
+        pass
 
     def to_dict(self, verbose: bool = False) -> Dict[str, Any]:
         """Convert the database to a dictionary.
@@ -2259,84 +1436,16 @@ class MasterDatabase:
             A dictionary containing the database models as keys and the table data as
             a list of dicts.
         """
-        data = dict()
-        for table_name in models.TABLES:
-            if table_name.startswith("Stats") or table_name == "Base":
-                continue
-            if verbose:
-                print(f"Converting table: {table_name}")
-            table = getattr(models, table_name)
-            columns = table.columns()
-            table_data = list()
-            for row in self.query(table).all():
-                table_data.append({column: row[column] for column in columns})
-            data[table_name] = table_data
-        return data
+        pass
 
     def to_json(
         self, file: PathLike, indent: int = 4, sort_keys: bool = True, verbose: bool = False
     ) -> None:
         """Convert the database to a JSON file."""
-        import json
-
-        def json_serial(obj: Any) -> Any:
-            if isinstance(obj, (datetime.datetime, datetime.date)):
-                return obj.isoformat()
-            raise TypeError(f"Type {type(obj)} not serializable")
-
-        data = self.to_dict(verbose=verbose)
-        with open(file, "w") as fp:
-            json.dump(data, fp, indent=indent, sort_keys=sort_keys, default=json_serial)
+        pass
 
     def copy_unlocked(self, output_file: PathLike) -> None:
-        src_engine = self.engine
-        src_metadata = MetaData()
-        exclude_models = ("sqlite_master", "sqlite_sequence", "sqlite_temp_master")
-
-        dst_engine = create_engine(f"sqlite:///{output_file}")
-        dst_metadata = MetaData()
-
-        @event.listens_for(src_metadata, "column_reflect")
-        def genericize_datatypes(inspector, tablename, column_dict):  # type: ignore # noqa: ANN202
-            type_ = column_dict["type"].as_generic(allow_nulltype=True)
-            if isinstance(type_, DateTime):
-                type_ = String
-            column_dict["type"] = type_
-
-        src_conn = src_engine.connect()
-        dst_conn = dst_engine.connect()
-        dst_metadata.reflect(bind=dst_engine)
-        # drop all models in target database
-        for table in reversed(dst_metadata.sorted_tables):
-            if table.name not in exclude_models:
-                print("dropping table =", table.name)
-                table.drop(bind=dst_engine)
-        # Delete all data in target database
-        for table in reversed(dst_metadata.sorted_tables):
-            table.delete()
-        dst_metadata.clear()
-        dst_metadata.reflect(bind=dst_engine)
-        src_metadata.reflect(bind=src_engine)
-        # create all models in target database
-        for table in src_metadata.sorted_tables:
-            if table.name not in exclude_models:
-                table.create(bind=dst_engine)
-        # refresh metadata before you can copy data
-        dst_metadata.clear()
-        dst_metadata.reflect(bind=dst_engine)
-        # Copy all data from src to target
-        print("Copying data...")
-        string = "\rCopying table {name}: Inserting row {row}"
-        index = 0
-        for table in dst_metadata.sorted_tables:
-            src_table = src_metadata.tables[table.name]
-            stmt = table.insert()
-            for index, row in enumerate(src_conn.execute(src_table.select())):
-                print(string.format(name=table.name, row=index), end="", flush=True)
-                dst_conn.execute(stmt.values(row))
-            print(f"\rCopying table {table.name}: Inserted {index} rows", flush=True)
-
-        dst_conn.commit()
+        pass
 
 
 class Rekordbox6Database(MasterDatabase):

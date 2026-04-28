@@ -19,19 +19,7 @@ BLOB_KEY = b"657f48f84c437cc1"
 
 
 def warn_deprecated(name: str, new_name: str = "", hint: str = "", remove_in: str = "") -> None:
-    s = f"'{name}' is deprecated"
-    if remove_in:
-        s += f" and will be removed in version '{remove_in}'"
-
-    if new_name:
-        s += f", use '{new_name}' instead!"
-    else:
-        s += "!"
-
-    if hint:
-        s += "\n" + hint
-
-    warnings.warn(s, DeprecationWarning, stacklevel=3)
+    pass
 
 
 def get_process_id(name: str, raise_exec: bool = False) -> int:
@@ -62,17 +50,7 @@ def get_process_id(name: str, raise_exec: bool = False) -> int:
     >>> get_process_id("rekordboxAgent")
     23456
     """
-    for proc in psutil.process_iter():
-        try:
-            proc_name = os.path.splitext(proc.name())[0]  # needed on Windows (.exe)
-            if proc_name == name:
-                pid: int = proc.pid
-                return pid
-        except (psutil.AccessDenied, psutil.NoSuchProcess):
-            pass
-    if raise_exec:
-        raise RuntimeError("No process with name 'rekordbox' found!")
-    return 0
+    pass
 
 
 def get_rekordbox_pid(raise_exec: bool = False) -> int:
@@ -98,7 +76,7 @@ def get_rekordbox_pid(raise_exec: bool = False) -> int:
     >>> get_rekordbox_pid()
     12345
     """
-    return get_process_id("rekordbox", raise_exec)
+    pass
 
 
 def get_rekordbox_agent_pid(raise_exec: bool = False) -> int:
@@ -124,7 +102,7 @@ def get_rekordbox_agent_pid(raise_exec: bool = False) -> int:
     >>> get_rekordbox_agent_pid()
     23456
     """
-    return get_process_id("rekordboxAgent", raise_exec)
+    pass
 
 
 def pretty_xml(element: xml.Element, indent: str = None, encoding: str = "utf-8") -> str:
@@ -155,30 +133,14 @@ def pretty_xml(element: xml.Element, indent: str = None, encoding: str = "utf-8"
 
     This method will be used as soon support for Python 3.8 and below is dropped.
     """
-    # Build pretty xml-string
-    if indent is None:
-        indent = "    "
-    if encoding is None:
-        encoding = "utf-8"
-    rough_string = xml.tostring(element, encoding)
-    reparsed = minidom.parseString(rough_string)
-    string = reparsed.toprettyxml(indent=indent, encoding=encoding).decode()
-    # Remove annoying empty lines
-    string = "\n".join([line for line in string.splitlines() if line.strip()])
-    return string
+    pass
 
 
 def obfuscate(plaintext: str) -> bytes:
     """Obfuscates a plaintext string using zlib compression and XOR encryption."""
-    key = BLOB_KEY
-    data = zlib.compress(plaintext.encode("utf-8"))
-    xored = bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
-    return base64.b85encode(xored)  # bytes
+    pass
 
 
 def deobfuscate(blob: bytes) -> str:
     """Deobfuscates a previously obfuscated string."""
-    key = BLOB_KEY
-    data = base64.b85decode(blob)
-    xored = bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
-    return zlib.decompress(xored).decode("utf-8")
+    pass

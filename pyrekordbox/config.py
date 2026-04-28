@@ -54,26 +54,7 @@ def get_pioneer_install_dir(path: Union[str, Path] = None) -> Path:  # pragma: n
     pioneer_path : Path
         The path to the Pioneer program installation data.
     """
-    if path is None:
-        if sys.platform == "win32":
-            # Windows: located in /ProgramFiles/Pioneer
-            program_files = os.environ["ProgramFiles"].replace("(x86)", "").strip()
-            path = Path(program_files)
-        elif sys.platform == "darwin":
-            # MacOS: located in /Applications/
-            path = Path("/Applications")
-        else:
-            # Linux: not supported
-            logger.warning(f"OS {sys.platform} not supported!")
-            return Path()
-    else:
-        path = Path(path)
-
-    path = path.absolute()
-    if not path.exists():
-        raise FileNotFoundError(f"The Pioneer install-dir {path} does not exist!")
-
-    return path
+    pass
 
 
 def get_pioneer_app_dir(path: Union[str, Path] = None) -> Path:  # pragma: no cover
@@ -93,43 +74,12 @@ def get_pioneer_app_dir(path: Union[str, Path] = None) -> Path:  # pragma: no co
     pioneer_path : Path
         The path to the Pioneer application data.
     """
-    if path is None:
-        if sys.platform == "win32":
-            # Windows: located in /Users/user/AppData/Roaming/
-            app_data = Path(os.environ["AppData"])
-        elif sys.platform == "darwin":
-            # MacOS: located in ~/Library/Application Support/
-            app_data = Path("~").expanduser() / "Library" / "Application Support"
-        else:
-            # Linux: not supported
-            logger.warning(f"OS {sys.platform} not supported!")
-            return Path()
-        # Pioneer app data
-        path = app_data / "Pioneer"
-    else:
-        path = Path(path)
-
-    path = path.absolute()
-    if not path.exists():
-        raise FileNotFoundError(f"The Pioneer app-dir {path} does not exist!")
-
-    return path
+    pass
 
 
 def _convert_type(s: str) -> Union[str, int, float, List[int], List[float]]:
     # Try to parse as int, float, list of int, list of float
-    types_ = int, float
-    for type_ in types_:
-        try:
-            return type_(s)
-        except ValueError:
-            pass
-        try:
-            return [type_(x) for x in s.split(",")]
-        except ValueError:
-            pass
-
-    return s
+    pass
 
 
 def read_rekordbox_settings(rekordbox_app_dir: Union[str, Path]) -> Dict[str, Any]:
@@ -149,22 +99,7 @@ def read_rekordbox_settings(rekordbox_app_dir: Union[str, Path]) -> Dict[str, An
     settings : dict
         The parsed Rekordbox settings data.
     """
-    # Get path of the settings file
-    rekordbox_app_dir = Path(rekordbox_app_dir)
-    path = rekordbox_app_dir / "rekordbox3.settings"
-
-    # Parse the settings file
-    settings = dict()
-    tree = xml.parse(path)
-    for element in tree.findall("VALUE"):
-        name = element.attrib["name"]
-        try:
-            val = _convert_type(element.attrib["val"])
-        except KeyError:
-            device_setup = element.find("DEVICESETUP")
-            val = {k: _convert_type(v) for k, v in device_setup.attrib.items()}  # type: ignore
-        settings[name] = val
-    return settings
+    pass
 
 
 def read_rekordbox6_options(pioneer_app_dir: Union[str, Path]) -> Dict[str, Any]:
@@ -184,24 +119,11 @@ def read_rekordbox6_options(pioneer_app_dir: Union[str, Path]) -> Dict[str, Any]
     options : dict
         The parsed rekordbox 6 options data.
     """
-    # Get path of the options file
-    pioneer_app_dir = Path(pioneer_app_dir)
-    opt_path = pioneer_app_dir / "rekordboxAgent" / "storage" / "options.json"
-    # Read and parse the options file
-    with open(opt_path, "r") as fh:
-        data = json.load(fh)
-    options = dict()
-    for key, value in data["options"]:
-        options[key] = value
-    return options
+    pass
 
 
 def _extract_version(name: str, major_version: int) -> str:
-    name = name.replace(".app", "")  # Needed for MacOS
-    ver_str = name.replace("rekordbox", "").strip()
-    if not ver_str:
-        ver_str = str(major_version)
-    return ver_str
+    pass
 
 
 def _get_rb_config(
@@ -229,121 +151,28 @@ def _get_rb_config(
     config : dict
         The program configuration.
     """
-    if sys.platform == "win32":
-        if major_version >= 7:
-            pioneer_install_dir = pioneer_install_dir / "rekordbox"
-        else:
-            pioneer_install_dir = pioneer_install_dir / "Pioneer"
-
-    if application_dirname:
-        # Applitcation dirname is given, only extract version from it
-        # `major_version` is compared to the version string
-        rb_prog_dir = pioneer_install_dir / application_dirname
-        if not rb_prog_dir.exists():
-            raise InvalidApplicationDirname(
-                f"The supplied application dirname '{application_dirname}' does not "
-                f"exist in '{pioneer_install_dir}'"
-            )
-        rb_version = _extract_version(application_dirname, major_version)
-    else:
-        # Get latest Rekordbox installation directory for major release `major_version`
-
-        # Find all 'V.x.x' version strings in dir names
-        installations = {}
-        for p in pioneer_install_dir.iterdir():
-            name = p.name
-            if name.startswith("rekordbox"):
-                ver_str = _extract_version(name, major_version)
-                if ver_str.startswith(str(major_version)):
-                    version = packaging.version.parse(ver_str)
-                    installations[version] = name
-        # Get latest 'V.x.x' version string and assure there is one
-        versions = list(installations.keys())
-        versions.sort()
-        try:
-            version = versions[-1]
-        except IndexError:
-            raise FileNotFoundError(
-                f"No Rekordbox {major_version} folder found in installation "
-                f"directory '{pioneer_install_dir}'"
-            )
-        # Name of the Rekordbox application directory in `pioneer_install_dir`
-        rb_version = str(versions[-1])
-        rb_prog_dir = pioneer_install_dir / installations[version]
-
-    # Check installation directory
-    if not rb_prog_dir.exists():
-        raise FileNotFoundError(
-            f"The Rekordbox installation directory '{rb_prog_dir}' doesn't exist"
-        )
-    logger.debug("Found Rekordbox %s install-dir: '%s'", major_version, rb_prog_dir)
-
-    # Get Rekordbox application directory path for major release `major_version`
-    name = "rekordbox6" if major_version >= 6 else "rekordbox"
-    rb_app_dir = pioneer_app_dir / name
-    if not rb_app_dir.exists():
-        raise FileNotFoundError(f"The directory '{rb_app_dir}' doesn't exist!")
-    logger.debug("Found Rekordbox %s app-dir: %s", major_version, rb_app_dir)
-
-    # Get Rekordbox database locations for major release `major_version`
-    settings = read_rekordbox_settings(rb_app_dir)
-    db_dir = Path(settings["masterDbDirectory"])
-    db_filename = "master.db" if major_version >= 6 else "datafile.edb"
-    db_path = db_dir / db_filename
-    if not db_path.exists():
-        raise FileNotFoundError(f"The Rekordbox database '{db_path}' doesn't exist!")
-
-    conf = {
-        "version": rb_version,
-        "install_dir": rb_prog_dir,
-        "app_dir": rb_app_dir,
-        "db_dir": db_dir,
-        "db_path": db_path,
-    }
-    return conf
+    pass
 
 
 def _get_rb5_config(
     pioneer_prog_dir: Path, pioneer_app_dir: Path, dirname: str = ""
 ) -> Dict[str, Any]:
     """Get the program configuration for Rekordbox v5.x.x."""
-    major_version = 5
-    conf = _get_rb_config(pioneer_prog_dir, pioneer_app_dir, major_version, dirname)
-    return conf
+    pass
 
 
 def _get_rb6_config(
     pioneer_prog_dir: Path, pioneer_app_dir: Path, dirname: str = ""
 ) -> Dict[str, Any]:
     """Get the program configuration for Rekordbox v6.x.x."""
-    major_version = 6
-    conf = _get_rb_config(pioneer_prog_dir, pioneer_app_dir, major_version, dirname)
-
-    # Read Rekordbox 6 'options.json' and check db_path
-    opts = read_rekordbox6_options(pioneer_app_dir)
-    db_path = Path(opts["db-path"])
-    db_dir = db_path.parent
-    assert str(conf["db_dir"]) == str(db_dir)
-    assert str(conf["db_path"]) == str(db_path)
-
-    return conf
+    pass
 
 
 def _get_rb7_config(
     pioneer_prog_dir: Path, pioneer_app_dir: Path, dirname: str = ""
 ) -> Dict[str, Any]:
     """Get the program configuration for Rekordbox v7.x.x."""
-    major_version = 7
-    conf = _get_rb_config(pioneer_prog_dir, pioneer_app_dir, major_version, dirname)
-
-    # Read Rekordbox 6 'options.json' and check db_path
-    opts = read_rekordbox6_options(pioneer_app_dir)
-    db_path = Path(opts["db-path"])
-    db_dir = db_path.parent
-    assert str(conf["db_dir"]) == str(db_dir)
-    assert str(conf["db_path"]) == str(db_path)
-
-    return conf
+    pass
 
 
 def update_config(
@@ -382,42 +211,7 @@ def update_config(
         The name of the Rekordbox 7 installation directory. By default, the normal
         directory name is used (Windows: 'rekordbox 7.x.x', macOS: 'rekordbox 7.app').
     """
-    # Pioneer installation directory
-    try:
-        pioneer_install_dir = get_pioneer_install_dir(pioneer_install_dir)
-        __config__["pioneer"]["install_dir"] = pioneer_install_dir
-    except FileNotFoundError as e:
-        logger.warning(e)
-        return
-
-    # Pioneer application data directory
-    try:
-        pioneer_app_dir = get_pioneer_app_dir(pioneer_app_dir)
-        __config__["pioneer"]["app_dir"] = pioneer_app_dir
-    except FileNotFoundError as e:
-        logger.warning(e)
-        return
-
-    # Update Rekordbox 5 config
-    try:
-        conf = _get_rb5_config(pioneer_install_dir, pioneer_app_dir, rb5_install_dirname)
-        __config__["rekordbox5"].update(conf)
-    except FileNotFoundError as e:
-        logger.info(e)
-
-    # Update Rekordbox 6 config
-    try:
-        conf = _get_rb6_config(pioneer_install_dir, pioneer_app_dir, rb6_install_dirname)
-        __config__["rekordbox6"].update(conf)
-    except FileNotFoundError as e:
-        logger.info(e)
-
-    # Update Rekordbox 7 config
-    try:
-        conf = _get_rb7_config(pioneer_install_dir, pioneer_app_dir, rb7_install_dirname)
-        __config__["rekordbox7"].update(conf)
-    except FileNotFoundError as e:
-        logger.info(e)
+    pass
 
 
 def get_config(section: str, key: str = None) -> Any:
@@ -436,39 +230,14 @@ def get_config(section: str, key: str = None) -> Any:
     data : str or Path or dict
         The data of a section or a specific configuration value.
     """
-    # Update config if not done yet
-    if not __config__[section]:
-        update_config()
-
-    conf = __config__[section]
-    if key is None:
-        return conf
-    return conf[key]
+    pass
 
 
 def pformat_config(indent: str = "   ", hw: int = 14, delim: str = " = ") -> str:
     """Returns a formatted string of the pyrekordbox configurations."""
-    pioneer = get_config("pioneer")
-    rb5 = get_config("rekordbox5")
-    rb6 = get_config("rekordbox6")
-    rb7 = get_config("rekordbox7")
-
-    lines = ["Pioneer:"]
-    lines += [f"{indent}{k + delim:<{hw}} {pioneer[k]}" for k in sorted(pioneer.keys())]
-    lines.append("Rekordbox 5:")
-    if rb5:
-        lines += [f"{indent}{k + delim:<{hw}} {rb5[k]}" for k in sorted(rb5.keys())]
-    lines.append("Rekordbox 6:")
-    if rb6:
-        rb6_keys = [k for k in rb6.keys() if k not in ("dp", "p")]
-        lines += [f"{indent}{k + delim:<{hw}} {rb6[k]}" for k in sorted(rb6_keys)]
-    lines.append("Rekordbox 7:")
-    if rb7:
-        rb7_keys = [k for k in rb7.keys() if k not in ("dp", "p")]
-        lines += [f"{indent}{k + delim:<{hw}} {rb7[k]}" for k in sorted(rb7_keys)]
-    return "\n".join(lines)
+    pass
 
 
 def show_config() -> None:
     """Prints a formatted string of the pyrekordbox configurations."""
-    print(pformat_config())
+    pass

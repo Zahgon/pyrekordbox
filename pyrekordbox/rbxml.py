@@ -82,9 +82,7 @@ def encode_path(path: Union[str, Path]) -> str:
     file://localhost/C:/Music/PioneerDJ/Demo%20Tracks/Demo%20Track%201.mp3
 
     """
-    url_path = urllib.parse.quote(str(path), safe=":/\\")
-    url = URL_PREFIX + url_path.replace("\\", "/")
-    return url
+    pass
 
 
 def decode_path(url: str) -> str:
@@ -107,9 +105,7 @@ def decode_path(url: str) -> str:
     C:\Music\PioneerDJ\Demo Tracks\Demo Track 1.mp3  # noqa: W605
 
     """
-    path = urllib.parse.unquote(url)
-    path = path.replace(URL_PREFIX, "")
-    return os.path.normpath(path)
+    pass
 
 
 class AbstractElement(abc.Mapping):  # type: ignore[type-arg]
@@ -180,20 +176,7 @@ class AbstractElement(abc.Mapping):  # type: ignore[type-arg]
         XmlAttributeKeyError:
             Raised if `key` is not a valid attribute key.
         """
-        if key not in self.ATTRIBS:
-            raise XmlAttributeKeyError(self.__class__, key, self.ATTRIBS)
-        if self._element is None:
-            raise XmlElementNotInitializedError("_element")
-
-        value = self._element.attrib.get(key, default)
-        if value == default:
-            return default
-        try:
-            # Apply callback
-            value = self.GETTERS[key](value)
-        except KeyError:
-            pass
-        return value
+        pass
 
     def set(self, key: str, value: Any) -> None:
         """Sets the value of an attribute of the XML element.
@@ -215,17 +198,7 @@ class AbstractElement(abc.Mapping):  # type: ignore[type-arg]
         XmlAttributeKeyError:
             Raised if `key` is not a valid attribute key.
         """
-        if key not in self.ATTRIBS:
-            raise XmlAttributeKeyError(self.__class__, key, self.ATTRIBS)
-        if self._element is None:
-            raise XmlElementNotInitializedError("_element")
-        try:
-            # Apply callback
-            value = self.SETTERS[key](value)
-        except KeyError:
-            # Convert to str just in case
-            value = str(value)
-        self._element.attrib[key] = value
+        pass
 
     def __len__(self) -> int:
         """int: The number of attributes of the XML element."""
@@ -311,13 +284,7 @@ class Tempo(AbstractElement):
     def _init(
         self, parent: xml.Element, inizio: float, bpm: float, metro: str, battito: int
     ) -> None:
-        attrib = {
-            "Inizio": str(inizio),
-            "Bpm": str(bpm),
-            "Metro": str(metro),
-            "Battito": str(battito),
-        }
-        self._element = xml.SubElement(parent, self.TAG, attrib=attrib)
+        pass
 
     def __repr__(self) -> str:
         args = ", ".join(
@@ -376,17 +343,7 @@ class PositionMark(AbstractElement):
     def _init(
         self, parent: xml.Element, name: str, type_: str, start: float, end: float, num: int
     ) -> None:
-        if type_ not in POSMARK_TYPE_MAPPING.inv:
-            raise ValueError(f"Type '{type_}' is not supported!")
-        attrib = {
-            "Name": name,
-            "Type": POSMARK_TYPE_MAPPING.inv.get(type_, "cue"),
-            "Start": str(start),
-            "Num": str(num),
-        }
-        if end is not None:
-            attrib["End"] = str(end)
-        self._element = xml.SubElement(parent, self.TAG, attrib=attrib)
+        pass
 
     def __repr__(self) -> str:
         args = ", ".join(
@@ -536,25 +493,10 @@ class Track(AbstractElement):
         super().__init__(element, parent, Location, **kwargs)
 
     def _init(self, parent: xml.Element, Location: Union[str, Path] = "", **kwargs: Any) -> None:
-        attrib = {"Location": encode_path(Location)}
-        for key, val in kwargs.items():
-            if key not in self.ATTRIBS:
-                raise XmlAttributeKeyError(self.__class__, key, self.ATTRIBS)
-            attrib[key] = str(val)
-        element = xml.SubElement(parent, self.TAG, attrib=attrib)
-        if element is None:
-            raise RuntimeError("XML element is not initialized!")
-        self._element = element
+        pass
 
     def _load_subelements(self) -> None:
-        if self._element is None:
-            raise XmlElementNotInitializedError("_element")
-        tempo_elements = self._element.findall(f"{Tempo.TAG}")
-        if tempo_elements is not None:
-            self.tempos = [Tempo(element=el) for el in tempo_elements]
-        mark_elements = self._element.findall(f".//{PositionMark.TAG}")
-        if mark_elements is not None:
-            self.marks = [PositionMark(element=el) for el in mark_elements]
+        pass
 
     def add_tempo(self, Inizio: float, Bpm: float, Metro: str, Battito: int) -> Tempo:
         """Adds a new ``Tempo`` XML element to the track element.
@@ -580,9 +522,7 @@ class Track(AbstractElement):
         --------
         Tempo: Beat grid XML element handler
         """
-        tempo = Tempo(self._element, Inizio, Bpm, Metro, Battito)
-        self.tempos.append(tempo)
-        return tempo
+        pass
 
     def add_mark(
         self,
@@ -618,9 +558,7 @@ class Track(AbstractElement):
         --------
         PositionMark: Position mark XML element handler
         """
-        mark = PositionMark(self._element, Name, Type, Start, End, Num)
-        self.marks.append(mark)
-        return mark
+        pass
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__}(Location={self.Location})>"
@@ -664,8 +602,7 @@ class Node:
         name : str
             The name of the playlist folder node.
         """
-        attrib = {"Name": name, "Type": str(cls.FOLDER), "Count": "0"}
-        return cls(parent, None, **attrib)
+        pass
 
     @classmethod
     def playlist(cls, parent: xml.Element, name: str, keytype: str = "TrackID") -> "Node":
@@ -681,68 +618,53 @@ class Node:
             The key type used by the playlist node. Can be 'TrackID' or 'Location'
             (file path of the track).
         """
-        if keytype not in NODE_KEYTYPE_MAPPING.inv:
-            raise ValueError(f"Key type '{keytype}' is not supported!")
-        attrib = {
-            "Name": name,
-            "Type": str(cls.PLAYLIST),
-            "KeyType": NODE_KEYTYPE_MAPPING.inv.get(keytype, "TrackID"),
-            "Entries": "0",
-        }
-        return cls(parent, None, **attrib)
+        pass
 
     @property
     def parent(self) -> Union[xml.Element, None]:
         """xml.Element: The parent of the node."""
-        return self._parent
+        pass
 
     @property
     def name(self) -> str:
         """str: The name of the node."""
-        value = self._element.attrib.get("Name")
-        if value is None:
-            raise ValueError("Name element has no value")
-        return value
+        pass
 
     @property
     def type(self) -> int:
         """int: The type of the node (0=folder or 1=playlist)."""
-        type_ = self._element.attrib.get("Type")
-        if type_ is None:
-            raise ValueError("Type element has no value")
-        return int(type_)
+        pass
 
     @property
     def count(self) -> int:
         """int: The number of attributes of the XML element."""
-        return int(self._element.attrib.get("Count", 0))
+        pass
 
     @property
     def entries(self) -> int:
         """int: The number of entries of the node."""
-        return int(self._element.attrib.get("Entries", 0))
+        pass
 
     @property
     def key_type(self) -> str:
         """str: The type of key used by the playlist node."""
-        keytype: str = NODE_KEYTYPE_MAPPING[self._element.attrib.get("KeyType", "0")]
-        return keytype
+        pass
 
     @property
     def is_folder(self) -> bool:
         """bool: True if the node is a playlist folder, false if otherwise."""
-        return self.type == self.FOLDER
+        pass
 
     @property
     def is_playlist(self) -> bool:
         """bool: True if the node is a playlist, false if otherwise."""
-        return self.type == self.PLAYLIST
+        pass
 
     def _update_count(self) -> None:
-        self._element.attrib["Count"] = str(len(self._element))
+        pass
 
     def _update_entries(self) -> None:
-        self._element.attrib["Entries"] = str(len(self._element))
+        pass
 
     def get_node(self, i: int) -> "Node":
         """Returns the i-th sub-Node of the current node.
@@ -756,7 +678,7 @@ class Node:
         -------
         subnode : Node
         """
-        return Node(self._element, element=self._element.find(f"{self.TAG}[{i + 1}]"))
+        pass
 
     def get_playlist(self, name: str) -> "Node":
         """Returns the sub-Node with the given name.
@@ -770,7 +692,7 @@ class Node:
         -------
         subnode : Node
         """
-        return Node(self._element, element=self._element.find(f'.//{self.TAG}[@Name="{name}"]'))
+        pass
 
     def get_playlists(self) -> List["Node"]:
         """Returns all sub-nodes that are playlists.
@@ -780,7 +702,7 @@ class Node:
         playlists : list[Node]
             The playlist nodes in the current node.
         """
-        return [Node(self._element, element=el) for el in self._element]
+        pass
 
     def add_playlist_folder(self, name: str) -> "Node":
         """Add a new playlist folder as child to this node.
@@ -800,12 +722,7 @@ class Node:
         ValueError:
             Raised if called on a playlist node.
         """
-        if self.is_playlist:
-            raise ValueError("Sub-elements can only be added to a folder node!")
-
-        node = Node.folder(self._element, name)
-        self._update_count()
-        return node
+        pass
 
     def add_playlist(self, name: str, keytype: str = "TrackID") -> "Node":
         """Add a new playlist as child to this node.
@@ -828,12 +745,7 @@ class Node:
         ValueError:
             Raised if called on a playlist node.
         """
-        if self.is_playlist:
-            raise ValueError("Sub-elements can only be added to a folder node!")
-
-        node = Node.playlist(self._element, name, keytype)
-        self._update_count()
-        return node
+        pass
 
     def remove_playlist(self, name: str) -> None:
         """Removes a playlist from the playlist folder node.
@@ -843,10 +755,7 @@ class Node:
         name : str
             The name of the playlist to remove.
         """
-        item = self.get_playlist(name)
-        self._element.remove(item._element)  # noqa
-        self._update_count()
-        self._update_entries()
+        pass
 
     def add_track(self, key: Union[int, str]) -> xml.Element:
         """Adds a new track to the playlist node.
@@ -861,11 +770,7 @@ class Node:
         el : xml.SubElement
             The newly created playlist track element.
         """
-        el = xml.SubElement(self._element, Track.TAG, attrib={"Key": str(key)})
-        if el is None:
-            raise RuntimeError("XML element is not initialized!")
-        self._update_entries()
-        return el
+        pass
 
     def remove_track(self, key: Union[int, str]) -> xml.Element:
         """Removes a track from the playlist node.
@@ -876,12 +781,7 @@ class Node:
             The key of the track to remove, depending on the `type` attribute of the
             playlist node.
         """
-        el = self._element.find(f'{Track.TAG}[@Key="{key}"]')
-        if el is None:
-            raise ValueError(f"Track key {key} not found.")
-        self._element.remove(el)
-        self._update_entries()
-        return el
+        pass
 
     def get_tracks(self) -> List[Union[int, str]]:
         """Returns the keys of all tracks contained in the playlist node.
@@ -892,26 +792,11 @@ class Node:
             The keys of the tracks in the playlist. The format depends on the `type`
             attribute of the playlist node.
         """
-        if self.type == self.FOLDER:
-            return list()
-        elements = self._element.findall(f".//{Track.TAG}")
-        items = list()
-        for el in elements:
-            val: Union[int, str] = el.attrib["Key"]
-            if self.key_type == "TrackID":
-                val = int(val)
-            items.append(val)
-        return items
+        pass
 
     def get_track(self, key: str) -> Union[int, str]:
         """Returns the formatted key of the track."""
-        el = self._element.find(f'{Track.TAG}[@Key="{key}"]')
-        if el is None:
-            raise ValueError(f"Track key {key} not found.")
-        val: Union[int, str] = el.attrib["Key"]
-        if self.key_type == "TrackID":
-            val = int(val)
-        return val
+        pass
 
     def treestr(self, indent: int = 4, lvl: int = 0) -> str:
         """returns a formatted string of the node tree strucutre.
@@ -928,15 +813,7 @@ class Node:
         s : str
             The formatted tree string.
         """
-        space = indent * lvl * " "
-        string = ""
-        if self.type == self.PLAYLIST:
-            string += space + f"Playlist: {self.name} ({self.entries} Tracks)\n"
-        elif self.type == self.FOLDER:
-            string += space + f"Folder: {self.name}\n"
-            for node in self.get_playlists():
-                string += node.treestr(indent, lvl + 1)
-        return string
+        pass
 
     def __eq__(self, other: Any) -> bool:
         if not isinstance(other, Node):
@@ -1011,44 +888,32 @@ class RekordboxXml:
     @property
     def frmt_version(self) -> str:
         """str : The version of the Rekordbox XML format."""
-        if self._root is None:
-            raise XmlElementNotInitializedError("_root")
-        return self._root.attrib.get("Version", "")
+        pass
 
     @property
     def product_name(self) -> str:
         """str : The product name that will be displayed in the software."""
-        if self._product is None:
-            raise XmlElementNotInitializedError("_product")
-        return self._product.attrib.get("Name", "")
+        pass
 
     @property
     def product_version(self) -> str:
         """str : The product version."""
-        if self._product is None:
-            raise XmlElementNotInitializedError("_product")
-        return self._product.attrib.get("Version", "")
+        pass
 
     @property
     def product_company(self) -> str:
         """str : The company name."""
-        if self._product is None:
-            raise XmlElementNotInitializedError("_product")
-        return self._product.attrib.get("Company", "")
+        pass
 
     @property
     def num_tracks(self) -> int:
         """int : The number of tracks in the collection."""
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        return int(self._collection.attrib.get("Entries", "0"))
+        pass
 
     @property
     def root_playlist_folder(self) -> Node:
         """Node: The node of the root playlist folder containing all other nodes."""
-        if self._root_node is None:
-            raise RootNodeNotInitializedError()
-        return self._root_node
+        pass
 
     def _parse(self, path: Union[str, Path]) -> None:
         """Parse an existing XML file.
@@ -1058,49 +923,13 @@ class RekordboxXml:
         path : str or Path
             The path to the XML file to parse.
         """
-        tree = xml.parse(str(path))
-        self._root = tree.getroot()
-
-        product = self._root.find(self.PRDT_TAG)
-        collection = self._root.find(self.COLL_TAG)
-        playlists = self._root.find(self.PLST_TAG)
-        if product is None:
-            raise RuntimeError(f"No product found in {path}")
-        if collection is None:
-            raise RuntimeError(f"No collection found in {path}")
-        if playlists is None:
-            raise RuntimeError(f"No playlists found in {path}")
-
-        self._product = product
-        self._collection = collection
-        self._playlists = playlists
-        self._root_node = Node(element=self._playlists.find(Node.TAG))
-        self._update_cache()
+        pass
 
     def _init(
         self, name: str = None, version: str = None, company: str = None, frmt_version: str = None
     ) -> None:
         """Initialize a new XML file."""
-        frmt_version = frmt_version or "1.0.0"
-        name = name or "pyrekordbox"
-        version = version or "0.0.1"
-        company = company or ""
-
-        # Initialize root element
-        self._root = xml.Element(self.ROOT_TAG, attrib={"Version": frmt_version})
-        # Initialize product element
-        attrib = {"Name": name, "Version": version, "Company": company}
-        self._product = xml.SubElement(self._root, self.PRDT_TAG, attrib=attrib)
-        # Initialize collection element
-        attrib = {"Entries": "0"}
-        self._collection = xml.SubElement(self._root, self.COLL_TAG, attrib=attrib)
-        # Initialize playlist element
-        self._playlists = xml.SubElement(self._root, self.PLST_TAG)
-        self._root_node = Node.folder(self._playlists, "ROOT")
-
-        track_ids = self.get_track_ids()
-        if track_ids:
-            self._last_id = max(track_ids)
+        pass
 
     def get_tracks(self) -> List[Track]:
         """Returns the tracks in the collection of the XML file.
@@ -1110,10 +939,7 @@ class RekordboxXml:
         tracks : list of Track
             A list of the track objects in the collection.
         """
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        elements = self._collection.findall(f".//{Track.TAG}")
-        return [Track(element=el) for el in elements]
+        pass
 
     def get_track(
         self, index: int = None, TrackID: Union[int, str] = None, Location: str = None
@@ -1154,18 +980,7 @@ class RekordboxXml:
         >>> track = file.get_track(TrackID=1)
 
         """
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        if TrackID is not None:
-            el = self._collection.find(f'.//{Track.TAG}[@TrackID="{TrackID}"]')
-        elif Location is not None:
-            encoded = encode_path(Location)
-            el = self._collection.find(f'.//{Track.TAG}[@Location="{encoded}"]')
-        elif index is not None:
-            el = self._collection.find(f".//{Track.TAG}[{index + 1}]")
-        else:
-            raise ValueError("Either index, TrackID or Location has to be specified!")
-        return Track(element=el)
+        pass
 
     def get_track_ids(self) -> List[int]:
         """Returns the `TrackID` of all tracks in the collection of the XML file.
@@ -1175,10 +990,7 @@ class RekordboxXml:
         ids : list of int
             The ID's of all tracks.
         """
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        elements = self._collection.findall(f".//{Track.TAG}")
-        return [int(el.attrib["TrackID"]) for el in elements]
+        pass
 
     def get_playlist(self, *names: str) -> Node:
         """Returns a playlist or playlist folder with the given path.
@@ -1200,14 +1012,7 @@ class RekordboxXml:
         >>> playlist = file.get_playlist("Folder", "Sub Playlist")
 
         """
-        if self._root_node is None:
-            raise RootNodeNotInitializedError()
-        node = self._root_node
-        if not names:
-            return node
-        for name in names:
-            node = node.get_playlist(name)
-        return node
+        pass
 
     # def _update_track_count(self):
     #     """Updates the track count element."""
@@ -1216,34 +1021,23 @@ class RekordboxXml:
 
     def _increment_track_count(self) -> None:
         """Increment the track count element."""
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        old = int(self._collection.attrib["Entries"])
-        self._collection.attrib["Entries"] = str(old + 1)
+        pass
 
     def _decrement_track_count(self) -> None:
         """Decrement the track count element."""
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        old = int(self._collection.attrib["Entries"])
-        self._collection.attrib["Entries"] = str(old - 1)
+        pass
 
     def _add_cache(self, track: Track) -> None:
         """Add the TrackID and Location to the cache."""
-        self._locations.add(track.Location)
-        self._ids.add(track.TrackID)
+        pass
 
     def _remove_cache(self, track: Track) -> None:
         """Remove the TrackID and Location from the cache."""
-        self._locations.remove(track.Location)
-        self._ids.remove(track.TrackID)
+        pass
 
     def _update_cache(self) -> None:
         """Update the cache with the current tracks in the collection."""
-        self._locations.clear()
-        self._ids.clear()
-        for track in self.get_tracks():
-            self._add_cache(track)
+        pass
 
     def add_track(self, location: Union[str, Path], **kwargs: Any) -> Track:
         """Add a new track element to the Rekordbox XML collection.
@@ -1272,22 +1066,7 @@ class RekordboxXml:
         >>> file = RekordboxXml("database.xml")
         >>> _ = file.add_track("path/to/track.wav")
         """
-        if "TrackID" not in kwargs:
-            kwargs["TrackID"] = self._last_id + 1
-
-        # Check that Location and TrackID are unique
-        track_id = kwargs["TrackID"]
-        if os.path.normpath(location) in self._locations:
-            raise XmlDuplicateError("Location", str(location))
-        if track_id in self._ids:
-            raise XmlDuplicateError("TrackID", track_id)
-
-        # Create track and add it to the collection
-        track = Track(self._collection, location, **kwargs)
-        self._last_id = int(track["TrackID"])
-        self._increment_track_count()
-        self._add_cache(track)
-        return track
+        pass
 
     def remove_track(self, track: Track) -> None:
         """Remove a track element from the Rekordbox XML collection.
@@ -1304,13 +1083,7 @@ class RekordboxXml:
         >>> file.remove_track(t)
 
         """
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        if track._element is None:  # noqa
-            raise XmlElementNotInitializedError("track._element")
-        self._collection.remove(track._element)  # noqa
-        self._decrement_track_count()
-        self._remove_cache(track)
+        pass
 
     def add_playlist_folder(self, name: str) -> Node:
         """Add a new top-level playlist folder to the XML collection.
@@ -1334,9 +1107,7 @@ class RekordboxXml:
         >>> file = RekordboxXml("database.xml")
         >>> file.add_playlist_folder("New Folder")
         """
-        if self._root_node is None:
-            raise RootNodeNotInitializedError()
-        return self._root_node.add_playlist_folder(name)
+        pass
 
     def add_playlist(self, name: str, keytype: str = "TrackID") -> Node:
         """Adds a new top-level playlist to the XML collection.
@@ -1369,9 +1140,7 @@ class RekordboxXml:
 
         >>> file.add_playlist("New Playlist 2", keytype="Location")
         """
-        if self._root_node is None:
-            raise RootNodeNotInitializedError()
-        return self._root_node.add_playlist(name, keytype)
+        pass
 
     def tostring(self, indent: str = None, encoding: str = "utf-8") -> str:
         r"""Returns the contents of the XML file as a string.
@@ -1388,34 +1157,7 @@ class RekordboxXml:
         s : str
             The contents of the XML file
         """
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        if self._root is None:
-            raise XmlElementNotInitializedError("_root")
-
-        # Check track count is valid
-        num_tracks = len(self._collection.findall(f".//{Track.TAG}"))
-        n = int(self._collection.attrib["Entries"])
-        if n != num_tracks:
-            raise ValueError(f"Track count {num_tracks} does not match number of elements {n}")
-
-        space = "\t" if indent is None else indent
-        text: str
-        data: bytes
-        try:
-            tree = xml.ElementTree(self._root)
-            xml.indent(tree, space=space, level=0)
-            data = xml.tostring(self._root, encoding=encoding, xml_declaration=True)
-            text = data.decode(encoding)
-        except AttributeError:
-            # For Python < 3.9
-            try:
-                text = pretty_xml(self._root, space, encoding=encoding)
-            except Exception:  # noqa
-                # If the pretty_xml function fails, use unformatted XML
-                data = xml.tostring(self._root, encoding=encoding, xml_declaration=True)
-                text = data.decode(encoding)
-        return text
+        pass
 
     def save(
         self, path: Union[str, Path] = "", indent: str = None, encoding: str = "utf-8"
@@ -1431,33 +1173,7 @@ class RekordboxXml:
         encoding : str, optional
             The encoding used for the XML file. The default is 'utf-8'.
         """
-        if self._collection is None:
-            raise XmlElementNotInitializedError("_collection")
-        if self._root is None:
-            raise XmlElementNotInitializedError("_root")
-
-        # Check track count is valid
-        num_tracks = len(self._collection.findall(f".//{Track.TAG}"))
-        n = int(self._collection.attrib["Entries"])
-        if n != num_tracks:
-            raise ValueError(f"Track count {num_tracks} does not match number of elements {n}")
-
-        space = "\t" if indent is None else indent
-        try:
-            tree = xml.ElementTree(self._root)
-            xml.indent(tree, space=space, level=0)
-            tree.write(path, encoding=encoding, xml_declaration=True)
-        except AttributeError:
-            # For Python < 3.9
-            try:
-                data: str = pretty_xml(self._root, space, encoding=encoding)
-                with open(path, "w", encoding=encoding) as fh:
-                    fh.write(data)
-            except Exception:  # noqa
-                # If the pretty_xml function fails, write the XML unformatted
-                text: bytes = xml.tostring(self._root, encoding=encoding, xml_declaration=True)
-                with open(path, "wb") as fh:
-                    fh.write(text)
+        pass
 
     def __repr__(self) -> str:
         name = self.product_name

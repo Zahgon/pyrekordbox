@@ -55,19 +55,11 @@ SORT_ID = "sort_id"
 
 def _rename_id(kwargs: Dict[str, Any], name: str) -> Dict[str, Any]:
     """Renames the 'id' key to the corresponding id column name."""
-    if "id" in kwargs:
-        kwargs[name] = kwargs.pop("id")
-    return kwargs
+    pass
 
 
 def _parse_query_result(query: Query[T], id_column: str, kwargs: Dict[str, Any]) -> ParsedQuery[T]:
-    if id_column in kwargs:
-        try:
-            result: T = query.one()
-            return result
-        except NoResultFound:
-            return None
-    return query
+    pass
 
 
 class SessionNotInitializedError(Exception):
@@ -133,9 +125,7 @@ class DeviceLibraryPlus:
     @property
     def no_autoflush(self) -> Any:
         """Creates a no-autoflush context."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        return self.session.no_autoflush
+        pass
 
     def open(self) -> None:
         """Open the database by instantiating a new session using the SQLAchemy engine.
@@ -148,18 +138,11 @@ class DeviceLibraryPlus:
         >>> db.close()
         >>> db.open()
         """
-        if self.session is None:
-            self.session = Session(bind=self.engine)
+        pass
 
     def close(self) -> None:
         """Close the currently active session."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        for key in self._events:
-            self.unregister_event(key)
-
-        self.session.close()
-        self.session = None
+        pass
 
     def __enter__(self) -> "DeviceLibraryPlus":
         return self
@@ -183,10 +166,7 @@ class DeviceLibraryPlus:
         fn : callable
             The event callback method.
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        event.listen(self.session, identifier, fn)
-        self._events[identifier] = fn
+        pass
 
     def unregister_event(self, identifier: str) -> None:
         """Removes an existing session event callback.
@@ -196,10 +176,7 @@ class DeviceLibraryPlus:
         identifier : str
             The identifier of the event
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        fn = self._events[identifier]
-        event.remove(self.session, identifier, fn)
+        pass
 
     def query(self, *entities: Any, **kwargs: Any) -> Any:
         """Creates a new SQL query for the given entities.
@@ -228,9 +205,7 @@ class DeviceLibraryPlus:
         >>> db = DeviceLibraryPlus()
         >>> query = db.query(Content.title)
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        return self.session.query(*entities, **kwargs)
+        pass
 
     def add(self, instance: models.Base) -> None:
         """Add an element to the Rekordbox database.
@@ -240,9 +215,7 @@ class DeviceLibraryPlus:
         instance : tables.Base
             The table entry to add.
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.add(instance)
+        pass
 
     def delete(self, instance: models.Base) -> None:
         """Delete an element from the Rekordbox database.
@@ -252,159 +225,109 @@ class DeviceLibraryPlus:
         instance : tables.Base
             The table entry to delte.
         """
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.delete(instance)
+        pass
 
     def flush(self) -> None:
         """Flushes the buffer of the SQLAlchemy session instance."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.flush()
+        pass
 
     def commit(self) -> None:
         """Commit the changes made to the database."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.commit()
+        pass
 
     def rollback(self) -> None:
         """Rolls back the uncommited changes to the database."""
-        if self.session is None:
-            raise SessionNotInitializedError()
-        self.session.rollback()
+        pass
 
     # -- Table queries -----------------------------------------------------------------
 
     def get_album(self, **kwargs: Any) -> ParsedQuery[models.Album]:
         """Creates a filtered query for the ``Album`` table."""
-        _rename_id(kwargs, ALBUM_ID)
-        query = self.query(models.Album).filter_by(**kwargs)
-        return _parse_query_result(query, ALBUM_ID, kwargs)
+        pass
 
     def get_artist(self, **kwargs: Any) -> ParsedQuery[models.Artist]:
         """Creates a filtered query for the ``Artist`` table."""
-        _rename_id(kwargs, ARTIST_ID)
-        query = self.query(models.Artist).filter_by(**kwargs)
-        return _parse_query_result(query, ARTIST_ID, kwargs)
+        pass
 
     def get_category(self, **kwargs: Any) -> ParsedQuery[models.Category]:
         """Creates a filtered query for the ``Category`` table."""
-        _rename_id(kwargs, CATEGORY_ID)
-        query = self.query(models.Category).filter_by(**kwargs)
-        return _parse_query_result(query, CATEGORY_ID, kwargs)
+        pass
 
     def get_color(self, **kwargs: Any) -> ParsedQuery[models.Color]:
         """Creates a filtered query for the ``Color`` table."""
-        _rename_id(kwargs, COLOR_ID)
-        query = self.query(models.Color).filter_by(**kwargs)
-        return _parse_query_result(query, COLOR_ID, kwargs)
+        pass
 
     def get_content(self, **kwargs: Any) -> ParsedQuery[models.Content]:
         """Creates a filtered query for the ``Content`` table."""
-        _rename_id(kwargs, CONTENT_ID)
-        query = self.query(models.Content).filter_by(**kwargs)
-        return _parse_query_result(query, CONTENT_ID, kwargs)
+        pass
 
     def get_cue(self, **kwargs: Any) -> ParsedQuery[models.Cue]:
         """Creates a filtered query for the ``Cue`` table."""
-        _rename_id(kwargs, CUE_ID)
-        query = self.query(models.Cue).filter_by(**kwargs)
-        return _parse_query_result(query, CUE_ID, kwargs)
+        pass
 
     def get_genre(self, **kwargs: Any) -> ParsedQuery[models.Genre]:
         """Creates a filtered query for the ``Genre`` table."""
-        _rename_id(kwargs, GENRE_ID)
-        query = self.query(models.Genre).filter_by(**kwargs)
-        return _parse_query_result(query, GENRE_ID, kwargs)
+        pass
 
     def get_history(self, **kwargs: Any) -> ParsedQuery[models.History]:
         """Creates a filtered query for the ``History`` table."""
-        _rename_id(kwargs, HISTORY_ID)
-        query = self.query(models.History).filter_by(**kwargs)
-        return _parse_query_result(query, HISTORY_ID, kwargs)
+        pass
 
     def get_history_content(self, **kwargs: Any) -> Query[models.HistoryContent]:
         """Creates a filtered query for the ``HistoryContent`` table."""
-        query: Query[models.HistoryContent] = self.query(models.HistoryContent).filter_by(**kwargs)
-        return query
+        pass
 
     def get_hot_cue_banklist(self, **kwargs: Any) -> ParsedQuery[models.HotCueBankList]:
         """Creates a filtered query for the ``HotCueBankList`` table."""
-        _rename_id(kwargs, HOT_CUE_BANK_LIST_ID)
-        query = self.query(models.HotCueBankList).filter_by(**kwargs)
-        return _parse_query_result(query, HOT_CUE_BANK_LIST_ID, kwargs)
+        pass
 
     def get_hot_cue_banklist_cue(self, **kwargs: Any) -> Query[models.HotCueBankListCue]:
         """Creates a filtered query for the ``HotCueBankListCue`` table."""
-        query: Query[models.HotCueBankListCue] = self.query(models.HotCueBankListCue).filter_by(
-            **kwargs
-        )
-        return query
+        pass
 
     def get_image(self, **kwargs: Any) -> ParsedQuery[models.Image]:
         """Creates a filtered query for the ``Image`` table."""
-        _rename_id(kwargs, IMAGE_ID)
-        query = self.query(models.Image).filter_by(**kwargs)
-        return _parse_query_result(query, IMAGE_ID, kwargs)
+        pass
 
     def get_key(self, **kwargs: Any) -> ParsedQuery[models.Key]:
         """Creates a filtered query for the ``Key`` table."""
-        _rename_id(kwargs, KEY_ID)
-        query = self.query(models.Key).filter_by(**kwargs)
-        return _parse_query_result(query, KEY_ID, kwargs)
+        pass
 
     def get_label(self, **kwargs: Any) -> ParsedQuery[models.Label]:
         """Creates a filtered query for the ``Label`` table."""
-        _rename_id(kwargs, LABEL_ID)
-        query = self.query(models.Label).filter_by(**kwargs)
-        return _parse_query_result(query, LABEL_ID, kwargs)
+        pass
 
     def get_menu_item(self, **kwargs: Any) -> ParsedQuery[models.MenuItem]:
         """Creates a filtered query for the ``MenuItem`` table."""
-        _rename_id(kwargs, MENU_ITEM_ID)
-        query = self.query(models.MenuItem).filter_by(**kwargs)
-        return _parse_query_result(query, MENU_ITEM_ID, kwargs)
+        pass
 
     def get_my_tag(self, **kwargs: Any) -> ParsedQuery[models.MyTag]:
         """Creates a filtered query for the ``MyTag`` table."""
-        _rename_id(kwargs, MY_TAG_ID)
-        query = self.query(models.MyTag).filter_by(**kwargs)
-        return _parse_query_result(query, MY_TAG_ID, kwargs)
+        pass
 
     def get_my_tag_content(self, **kwargs: Any) -> Query[models.MyTagContent]:
         """Creates a filtered query for the ``MyTagContent`` table."""
-        query: Query[models.MyTagContent] = self.query(models.MyTagContent).filter_by(**kwargs)
-        return query
+        pass
 
     def get_playlist(self, **kwargs: Any) -> ParsedQuery[models.Playlist]:
         """Creates a filtered query for the ``Playlist`` table."""
-        _rename_id(kwargs, PLAYLIST_ID)
-        query = self.query(models.Playlist).filter_by(**kwargs)
-        return _parse_query_result(query, PLAYLIST_ID, kwargs)
+        pass
 
     def get_playlist_content(self, **kwargs: Any) -> Query[models.PlaylistContent]:
         """Creates a filtered query for the ``PlaylistContent`` table."""
-        query: Query[models.PlaylistContent] = self.query(models.PlaylistContent).filter_by(
-            **kwargs
-        )
-        return query
+        pass
 
     def get_property(self, **kwargs: Any) -> Query[models.Property]:
         """Creates a filtered query for the ``Property`` table."""
-        query: Query[models.Property] = self.query(models.Property).filter_by(**kwargs)
-        return query
+        pass
 
     def get_recommended_like(self) -> Query[models.RecommendedLike]:
         """Creates a query for the ``RecommendedLike`` table."""
-        query: Query[models.RecommendedLike] = self.query(models.RecommendedLike)
-        return query
+        pass
 
     def get_sort(self, **kwargs: Any) -> ParsedQuery[models.Sort]:
         """Creates a filtered query for the ``Sort`` table."""
-        _rename_id(kwargs, SORT_ID)
-        query = self.query(models.Sort).filter_by(**kwargs)
-        return _parse_query_result(query, SORT_ID, kwargs)
+        pass
 
     # -- Database updates --------------------------------------------------------------
 
@@ -436,16 +359,7 @@ class DeviceLibraryPlus:
         models.Album
             The newly created album object.
         """
-        album = models.Album(
-            name=name,
-            artist_id=artist_id,
-            image_id=image_id,
-            isComplation=int(is_compilation),
-            nameForSearch=search_string or "",
-        )
-        self.add(album)
-        self.flush()
-        return album
+        pass
 
     def add_artist(
         self,
@@ -466,13 +380,7 @@ class DeviceLibraryPlus:
         models.Artist
             The newly created artist object.
         """
-        artist = models.Artist(
-            name=name,
-            nameForSearch=search_string or "",
-        )
-        self.add(artist)
-        self.flush()
-        return artist
+        pass
 
     def add_category(
         self,
@@ -496,14 +404,7 @@ class DeviceLibraryPlus:
         models.Category
             The newly created category object.
         """
-        category = models.Category(
-            menuItem_id=menu_item_id,
-            sequenceNo=seq,
-            isVisible=int(is_visible),
-        )
-        self.add(category)
-        self.flush()
-        return category
+        pass
 
     def add_color(self, name: str) -> models.Color:
         """Create a new color entry in the database.
@@ -518,10 +419,7 @@ class DeviceLibraryPlus:
         models.Color
             The newly created color object.
         """
-        color = models.Color(name=name)
-        self.add(color)
-        self.flush()
-        return color
+        pass
 
     def add_content(
         self,
@@ -557,33 +455,7 @@ class DeviceLibraryPlus:
         models.Content
             The newly created content object.
         """
-        path = Path(path)
-        path_string = str(path)
-        query = self.query(models.Content).filter_by(path=path_string)
-        if query.count() > 0:
-            raise ValueError(f"Track with path '{path}' already exists in database")
-
-        file_name = path.name
-        file_size = path.stat().st_size
-
-        content = models.Content(
-            path=path_string,
-            fileName=file_name,
-            fileSize=file_size,
-            fileType=file_type,
-            bitrate=bitrate,
-            bitDepth=bit_depth,
-            samplingRate=sampling_rate,
-            hasModified=0,
-            cueUpdateCount=0,
-            analysisDataUpdateCount=0,
-            informationUpdateCount=0,
-            analysisDataFilePath=str(analysis_path) if analysis_path else None,
-            **kwargs,
-        )
-        self.add(content)
-        self.flush()
-        return content
+        pass
 
     def add_content_from_db(self, path: PathLike, djmd_content: DjmdContent) -> models.Content:
         """Create a new content entry in the database from a DjmdContent object.
@@ -600,43 +472,7 @@ class DeviceLibraryPlus:
         models.Content
             The newly created content object.
         """
-        return self.add_content(
-            path=path,
-            file_type=djmd_content.FileType,
-            bitrate=djmd_content.BitRate,
-            bit_depth=djmd_content.BitDepth,
-            sampling_rate=djmd_content.SampleRate,
-            title=djmd_content.Title,
-            subtitle=djmd_content.Subtitle,
-            bpmx100=djmd_content.BPM,
-            length=djmd_content.Length,
-            trackNo=djmd_content.TrackNo,
-            discNo=djmd_content.DiscNo,
-            artist_id_artist=None,
-            artist_id_remixer=None,
-            artist_id_originalArtist=None,
-            artist_id_composer=None,
-            artist_id_lyricist=None,
-            album_id=None,
-            genre_id=None,
-            label_id=None,
-            key_id=None,
-            color_id=None,
-            image_id=None,
-            djComment=djmd_content.Commnt,
-            rating=djmd_content.Rating,
-            releaseYear=djmd_content.ReleaseYear,
-            releaseDate=djmd_content.ReleaseDate,
-            dateAdded=djmd_content.created_at,
-            isrc=djmd_content.ISRC,
-            isHotCueAutoLoadOn=djmd_content.HotCueAutoLoad,
-            isKuvoDeliverStatusOn=None,
-            kuvoDeliveryComment=None,
-            masterDbId=int(djmd_content.ID),
-            masterContentId=None,
-            analysedBits=None,
-            contentLink=djmd_content.ContentLink,
-        )
+        pass
 
     # TODO: Add cue
 
@@ -653,10 +489,7 @@ class DeviceLibraryPlus:
         models.Genre
             The newly created genre object.
         """
-        genre = models.Genre(name=name)
-        self.add(genre)
-        self.flush()
-        return genre
+        pass
 
     # TODO: Add hotCueBankList
     # TODO: Add hotCueBankListCue
@@ -674,10 +507,7 @@ class DeviceLibraryPlus:
         models.Image
             The newly created image object.
         """
-        image = models.Image(path=str(path))
-        self.add(image)
-        self.flush()
-        return image
+        pass
 
     def add_key(self, name: str) -> models.Key:
         """Create a new key entry in the database.
@@ -692,10 +522,7 @@ class DeviceLibraryPlus:
         models.Key
             The newly created key object.
         """
-        key = models.Key(name=name)
-        self.add(key)
-        self.flush()
-        return key
+        pass
 
     def add_label(self, name: str) -> models.Label:
         """Create a new label entry in the database.
@@ -710,10 +537,7 @@ class DeviceLibraryPlus:
         models.Label
             The newly created label object.
         """
-        label = models.Label(name=name)
-        self.add(label)
-        self.flush()
-        return label
+        pass
 
     def add_menu_item(self, kind: int, name: str) -> models.MenuItem:
         """Create a new menu item entry in the database.
@@ -730,10 +554,7 @@ class DeviceLibraryPlus:
         models.MenuItem
             The newly created menu item object.
         """
-        menu_item = models.MenuItem(kind=kind, name=name)
-        self.add(menu_item)
-        self.flush()
-        return menu_item
+        pass
 
     def add_my_tag(
         self,
@@ -761,19 +582,7 @@ class DeviceLibraryPlus:
         models.MyTag
             The newly created MyTag object.
         """
-        if seq is None:
-            # If no sequence is provided, set it to the next available sequence number
-            seq = self.get_my_tag(parent_id=parent_id).count() + 1
-
-        my_tag = models.MyTag(
-            name=name,
-            sequenceNo=seq,
-            attribute=attribute,
-            myTag_id_parent=parent_id,
-        )
-        self.add(my_tag)
-        self.flush()
-        return my_tag
+        pass
 
     def add_my_tag_content(self, my_tag_id: int, content_id: int) -> models.MyTagContent:
         """Create a new MyTagContent entry in the database.
@@ -790,13 +599,7 @@ class DeviceLibraryPlus:
         models.MyTagContent
             The newly created MyTagContent object.
         """
-        my_tag_content = models.MyTagContent(
-            myTag_id=my_tag_id,
-            content_id=content_id,
-        )
-        self.add(my_tag_content)
-        self.flush()
-        return my_tag_content
+        pass
 
     def _add_playlist(
         self,
@@ -828,20 +631,7 @@ class DeviceLibraryPlus:
         models.Playlist
             The newly created playlist object.
         """
-        if seq is None:
-            # If no sequence is provided, set it to the next available sequence number
-            seq = self.get_playlist(playlist_id_parent=parent_id).count() + 1
-
-        playlist = models.Playlist(
-            sequenceNo=seq,
-            name=name,
-            image_id=image_id,
-            attribute=attribute,
-            playlist_id_parent=parent_id,
-        )
-        self.add(playlist)
-        self.flush()
-        return playlist
+        pass
 
     def add_playlist(
         self,
@@ -870,9 +660,7 @@ class DeviceLibraryPlus:
         models.Playlist
             The newly created playlist object.
         """
-        return self._add_playlist(
-            name, attribute=0, seq=seq, image_id=image_id, parent_id=parent_id
-        )
+        pass
 
     def add_playlist_folder(
         self,
@@ -898,7 +686,7 @@ class DeviceLibraryPlus:
         models.Playlist
             The newly created playlist object.
         """
-        return self._add_playlist(name, attribute=1, seq=seq, image_id=None, parent_id=parent_id)
+        pass
 
     def add_playlist_content(
         self, playlist_id: int, content_id: int, seq: int = None
@@ -920,17 +708,7 @@ class DeviceLibraryPlus:
         models.PlaylistContent
             The newly created playlist content object.
         """
-        if seq is None:
-            seq = self.get_playlist_content(playlist_id=playlist_id).count() + 1
-
-        playlist_content = models.PlaylistContent(
-            playlist_id=playlist_id,
-            content_id=content_id,
-            sequenceNo=seq,
-        )
-        self.add(playlist_content)
-        self.flush()
-        return playlist_content
+        pass
 
     def add_property(
         self,
@@ -957,26 +735,11 @@ class DeviceLibraryPlus:
         models.Property
             The newly created property object.
         """
-        now = datetime.datetime.today()
-        prop = models.Property(
-            deviceName=device_name,
-            dbVersion=db_version,
-            numberOfContents=0,
-            createdDate=now,
-            backGroundColorType=background_color_type,
-            myTagMasterDBID=my_tag_master_dbid,
-        )
-        self.add(prop)
-        self.flush()
-        return prop
+        pass
 
     def update_content_count(self) -> None:
         """Update the content count in the property table."""
-        prop = self.get_property().one_or_none()
-        if prop is None:
-            raise ValueError("No property entry found in the database.")
-        num_contents = self.get_content().count()
-        prop.numberOfContents = num_contents
+        pass
 
     def add_recommended_like(
         self, content_id_1: int, content_id_2: int, rating: int
@@ -997,14 +760,7 @@ class DeviceLibraryPlus:
         models.RecommendedLike
             The newly created recommended like object.
         """
-        recommended_like = models.RecommendedLike(
-            content_id_1=content_id_1,
-            content_id_2=content_id_2,
-            rating=rating,
-        )
-        self.add(recommended_like)
-        self.flush()
-        return recommended_like
+        pass
 
     def add_sort(
         self,
@@ -1031,15 +787,7 @@ class DeviceLibraryPlus:
         models.Sort
             The newly created sort object.
         """
-        sort = models.Sort(
-            menuItem_id=menu_item_id,
-            sequenceNo=seq,
-            isVisible=int(is_visible),
-            isSelectedAsSubColumn=int(is_selected_as_column),
-        )
-        self.add(sort)
-        self.flush()
-        return sort
+        pass
 
     # ----------------------------------------------------------------------------------
 
@@ -1057,31 +805,10 @@ class DeviceLibraryPlus:
             A dictionary containing the database tables as keys and the table data as
             a list of dicts.
         """
-        data = dict()
-        for table_name in models.TABLES:
-            if table_name == "Base":
-                continue
-            if verbose:
-                print(f"Converting table: {table_name}")
-            table = getattr(models, table_name)
-            columns = table.columns()
-            table_data = list()
-            for row in self.query(table).all():
-                table_data.append({column: row[column] for column in columns})
-            data[table_name] = table_data
-        return data
+        pass
 
     def to_json(
         self, file: PathLike, indent: int = 4, sort_keys: bool = True, verbose: bool = False
     ) -> None:
         """Convert the database to a JSON file."""
-        import json
-
-        def json_serial(obj: Any) -> Any:
-            if isinstance(obj, (datetime.datetime, datetime.date)):
-                return obj.isoformat()
-            raise TypeError(f"Type {type(obj)} not serializable")
-
-        data = self.to_dict(verbose=verbose)
-        with open(file, "w") as fp:
-            json.dump(data, fp, indent=indent, sort_keys=sort_keys, default=json_serial)
+        pass

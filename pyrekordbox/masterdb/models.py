@@ -119,34 +119,11 @@ TABLES = [
 
 def datetime_to_str(value: datetime) -> str:
     # Convert to UTC timezone string
-    s = value.astimezone(timezone.utc).isoformat().replace("T", " ")
-    # Get the timezone info (last 6 characters of the string)
-    tzinfo = s[-6:]
-    s = s[:-9] + " " + tzinfo
-    return s
+    pass
 
 
 def string_to_datetime(value: str) -> datetime:
-    try:
-        # Normalize 'Z' (Zulu/UTC) to '+00:00' for fromisoformat compatibility
-        if value.endswith("Z"):
-            value = value[:-1] + "+00:00"
-        dt = datetime.fromisoformat(value)
-    except ValueError:
-        if len(value.strip()) > 23:
-            # Handles formats like:
-            # "2025-04-12 19:11:29.274 -05:00 (Central Daylight Time)"
-            datestr, tzinfo = value[:23], value[23:30]
-            datestr = datestr.strip()
-            tzinfo = tzinfo.strip()
-            if tzinfo == "Z":
-                tzinfo = "+00:00"
-            assert re.match(r"^[+-]?\d{1,2}:\d{2}", tzinfo), f"Invalid tzinfo: {tzinfo}"
-            datestr = datestr + tzinfo
-        else:
-            datestr = value.strip()
-        dt = datetime.fromisoformat(datestr)
-    return dt.astimezone().replace(tzinfo=None)
+    pass
 
 
 class DateTime(TypeDecorator):  # type: ignore[type-arg]
@@ -160,12 +137,10 @@ class DateTime(TypeDecorator):  # type: ignore[type-arg]
     cache_ok = True
 
     def process_bind_param(self, value: datetime, dialect: Dialect) -> str:  # type: ignore[override]
-        return datetime_to_str(value)
+        pass
 
     def process_result_value(self, value: str, dialect: Dialect) -> Optional[datetime]:  # type: ignore[override]
-        if value:
-            return string_to_datetime(value)
-        return None
+        pass
 
 
 class PlaylistType(IntEnum):
@@ -194,20 +169,17 @@ class Base(DeclarativeBase):
 
     @classmethod
     def create(cls, **kwargs: Any):  # type: ignore # noqa: ANN206
-        with RekordboxAgentRegistry.disabled():
-            # noinspection PyArgumentList
-            self = cls(**kwargs)
-        return self
+        pass
 
     @classmethod
     def columns(cls) -> List[str]:
         """Returns a list of all column names without the relationships."""
-        return [column.name for column in inspect(cls).c]
+        pass
 
     @classmethod
     def relationships(cls) -> List[str]:
         """Returns a list of all relationship names."""
-        return [column.key for column in inspect(cls).relationships]  # noqa
+        pass
 
     @classmethod
     def __get_keys__(cls) -> List[str]:  # pragma: no cover
@@ -219,9 +191,7 @@ class Base(DeclarativeBase):
     @classmethod
     def keys(cls) -> List[str]:  # pragma: no cover
         """Returns a list of all column names including the relationships."""
-        if not cls.__keys__:  # Cache the keys
-            cls.__keys__ = cls.__get_keys__()
-        return cls.__keys__
+        pass
 
     def __iter__(self) -> Iterator[str]:
         """Iterates over all columns and relationship names."""
@@ -241,23 +211,17 @@ class Base(DeclarativeBase):
 
     def values(self) -> List[Any]:
         """Returns a list of all column values including the relationships."""
-        return [self.__getitem__(key) for key in self.keys()]
+        pass
 
     def items(self) -> Iterator[Tuple[str, Any]]:
-        for key in self.__iter__():
-            yield key, self.__getitem__(key)
+        pass
 
     def to_dict(self) -> Dict[str, Any]:
         """Returns a dictionary of all column names and values."""
-        return {key: self.__getitem__(key) for key in self.columns()}
+        pass
 
     def pformat(self, indent: str = "   ") -> str:  # pragma: no cover
-        lines = [f"{self.__tablename__}"]
-        columns = self.columns()
-        w = max(len(col) for col in columns)
-        for col in columns:
-            lines.append(f"{indent}{col:<{w}} {self.__getitem__(col)}")
-        return "\n".join(lines)
+        pass
 
 
 class StatsTime:
@@ -873,11 +837,11 @@ class DjmdCue(Base, StatsFull):
 
     @property
     def is_memory_cue(self) -> bool:
-        return self.Kind == 0
+        pass
 
     @property
     def is_hot_cue(self) -> bool:
-        return self.Kind > 0
+        pass
 
 
 class DjmdDevice(Base, StatsFull):
@@ -1155,22 +1119,11 @@ class DjmdMixerParam(Base, StatsFull):
 
     @staticmethod
     def _get_db(low: int, high: int) -> float:
-        integer = (high << 16) | low
-        byte_data = integer.to_bytes(4, byteorder="big")
-        factor = struct.unpack("!f", byte_data)[0]
-        if factor <= 0:
-            return -np.inf
-        return 20 * math.log10(factor)
+        pass
 
     @staticmethod
     def _set_db(value: float) -> Tuple[int, int]:
-        if value == -np.inf:
-            return 0, 0
-        factor = 10 ** (value / 20)
-        byte_data = struct.pack("!f", factor)
-        integer = int.from_bytes(byte_data, byteorder="big")
-        low, high = integer & 0xFFFF, integer >> 16
-        return low, high
+        pass
 
     @property
     def Gain(self) -> float:
@@ -1180,11 +1133,11 @@ class DjmdMixerParam(Base, StatsFull):
         It is the value of the auto-gain knob in the Grid Edit panel or Rekordbox,
         which is also set by the analysis process.
         """
-        return self._get_db(self.GainLow, self.GainHigh)
+        pass
 
     @Gain.setter
     def Gain(self, value: float) -> None:
-        self.GainLow, self.GainHigh = self._set_db(value)
+        pass
 
     @property
     def Peak(self) -> float:
@@ -1193,11 +1146,11 @@ class DjmdMixerParam(Base, StatsFull):
         This value is computed from the low and high peak values.
         It is not exposed in Rekordbox.
         """
-        return self._get_db(self.PeakLow, self.PeakHigh)
+        pass
 
     @Peak.setter
     def Peak(self, value: float) -> None:
-        self.PeakLow, self.PeakHigh = self._set_db(value)
+        pass
 
 
 class DjmdMyTag(Base, StatsFull):
@@ -1304,15 +1257,15 @@ class DjmdPlaylist(Base, StatsFull):
 
     @property
     def is_playlist(self) -> bool:
-        return self.Attribute == PlaylistType.PLAYLIST
+        pass
 
     @property
     def is_folder(self) -> bool:
-        return self.Attribute == PlaylistType.FOLDER
+        pass
 
     @property
     def is_smart_playlist(self) -> bool:
-        return self.Attribute == PlaylistType.SMART_PLAYLIST
+        pass
 
     def __repr__(self) -> str:
         s = f"{self.ID: <2} Name={self.Name}"

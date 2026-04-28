@@ -78,15 +78,11 @@ def compute_checksum(data: bytes, struct: Struct) -> int:
     ----------
     https://reveng.sourceforge.io/crc-catalogue/all.htm#crc.cat.crc-16-xmodem
     """
-    start = 0 if struct == structs.DjmMySetting else 104
-    crc = 0
-    for byte in data[start:-4]:
-        crc = ((crc << 8) & 0xFF00) ^ CRC16_XMODEM_TABLE[((crc >> 8) & 0xFF) ^ byte]
-    return crc
+    pass
 
 
 def _is_valid_key(k: str) -> bool:
-    return not RE_INVALID_KEY.match(k)
+    pass
 
 
 class SettingsFile(MutableMapping):  # type: ignore[type-arg]
@@ -122,9 +118,7 @@ class SettingsFile(MutableMapping):  # type: ignore[type-arg]
         self : SettingsFile
             The new instance with the parsed file content.
         """
-        self = cls()
-        self._parse(data)
-        return self
+        pass
 
     @classmethod
     def parse_file(cls, path: Union[str, Path]) -> "SettingsFile":
@@ -145,19 +139,10 @@ class SettingsFile(MutableMapping):  # type: ignore[type-arg]
         --------
         SettingsFile.parse: Parses the data of a Rekordbox settings file.
         """
-        with open(path, "rb") as fh:
-            data = fh.read()
-        return cls.parse(data)
+        pass
 
     def _parse(self, data: bytes) -> None:
-        parsed = self.struct.parse(data)
-        keys = filter(_is_valid_key, parsed.data.keys())
-        items = dict()
-        for key in keys:
-            items[key] = str(parsed.data[key])
-
-        self.parsed = parsed
-        self._items.update(items)
+        pass
 
     def __len__(self) -> int:
         return len(self.defaults.keys())
@@ -199,10 +184,7 @@ class SettingsFile(MutableMapping):  # type: ignore[type-arg]
         value : Any
             The value of the setting.
         """
-        try:
-            return self.__getitem__(key)
-        except KeyError:
-            return default
+        pass
 
     def set(self, key: str, value: str) -> None:
         """Sets the value of a setting of the My-Setting file.
@@ -214,7 +196,7 @@ class SettingsFile(MutableMapping):  # type: ignore[type-arg]
         value : Any
             The new value for updating the setting.
         """
-        self.__setitem__(key, value)
+        pass
 
     def build(self) -> bytes:
         """Constructs the binary data for saving the My-Setting file.
@@ -224,25 +206,7 @@ class SettingsFile(MutableMapping):  # type: ignore[type-arg]
         byte_data : bytes
             The binary file contents fot eh My-Setting file.
         """
-        # Copy defaults and update with cuirrent data
-        items = self.defaults.copy()
-        items.update(self._items)
-
-        # Create file data
-        file_items: Dict[str, Any] = {"data": items, "checksum": 0}
-        if self.version:
-            file_items["version"] = self.version
-
-        # Compute and update checksum. For this the data has to be serialized twice:
-        # Once for generating the checksum and another time for writing the data
-        # with the updated checksum
-        data = self.struct.build(file_items)
-        checksum = compute_checksum(data, self.struct)
-        file_items["checksum"] = checksum
-
-        # Write data with updated checksum
-        bytedata: bytes = self.struct.build(file_items)
-        return bytedata
+        pass
 
     def save(self, path: Union[str, Path]) -> None:
         """Save the contents of the My-Setting file object.
@@ -256,9 +220,7 @@ class SettingsFile(MutableMapping):  # type: ignore[type-arg]
         --------
         build: Constructs the binary data of the file.
         """
-        data = self.build()
-        with open(path, "wb") as fh:
-            fh.write(data)
+        pass
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}()"

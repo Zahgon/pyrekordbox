@@ -196,36 +196,16 @@ class Condition:
 
 def left_bitshift(x: int, nbit: int = 32) -> int:
     """Left shifts an N bit integer with sign change."""
-    return int(x - 2**nbit)
+    pass
 
 
 def right_bitshift(x: int, nbit: int = 32) -> int:
     """Right shifts an N bit integer with sign change."""
-    return int(x + 2**nbit)
+    pass
 
 
 def _get_condition_values(cond: Condition) -> Tuple[Any, Any]:
-    val_left = cond.value_left
-    val_right = cond.value_right
-    func = None
-    if cond.operator in (Operator.IN_LAST, Operator.NOT_IN_LAST):
-        func = int
-    elif cond.property in TYPE_CONVERSION:
-        func = TYPE_CONVERSION[cond.property]
-
-    if func is not None:
-        if val_left != "":
-            val_left = func(val_left)
-        if val_right != "":
-            try:
-                val_right = func(val_right)
-            except ValueError:
-                pass
-
-    if val_left == "":
-        val_left = None  # type: ignore
-
-    return val_left, val_right
+    pass
 
 
 class SmartList:
@@ -239,42 +219,11 @@ class SmartList:
 
     def parse(self, source: str) -> None:
         """Parse the XML source of a smart playlist."""
-        tree = xml.ElementTree(xml.fromstring(source))
-        root = tree.getroot()
-        conditions = list()
-        for child in root.findall("CONDITION"):
-            condition = Condition(
-                property=child.attrib["PropertyName"],
-                operator=int(child.attrib["Operator"]),
-                unit=child.attrib["ValueUnit"],
-                value_left=child.attrib["ValueLeft"],
-                value_right=child.attrib["ValueRight"],
-            )
-            conditions.append(condition)
-
-        self.playlist_id = str(right_bitshift(int(root.attrib["Id"])))
-        self.logical_operator = int(root.attrib["LogicalOperator"])
-        self.auto_update = int(root.attrib["AutomaticUpdate"])
-        self.conditions = conditions
+        pass
 
     def to_xml(self) -> str:
         """Convert the smart playlist conditions to XML."""
-        attrib = {
-            "Id": str(left_bitshift(int(self.playlist_id))),
-            "LogicalOperator": str(self.logical_operator),
-            "AutomaticUpdate": str(self.auto_update),
-        }
-        root = xml.Element("NODE", attrib=attrib)
-        for cond in self.conditions:
-            attrib = {
-                "PropertyName": str(cond.property),
-                "Operator": str(cond.operator),
-                "ValueUnit": str(cond.unit),
-                "ValueLeft": str(cond.value_left),
-                "ValueRight": str(cond.value_right),
-            }
-            xml.SubElement(root, "CONDITION", attrib=attrib)
-        return xml.tostring(root).decode("utf-8").replace(" /", "/")
+        pass
 
     def add_condition(
         self,
@@ -299,10 +248,7 @@ class SmartList:
         unit : str, optional
             The unit to use, by default "".
         """
-        if isinstance(prop, Property):
-            prop = str(prop.value)
-        cond = Condition(prop, int(operator), unit, value_left, value_right)
-        self.conditions.append(cond)
+        pass
 
     def filter_clause(self) -> ColumnElement[bool]:
         """Return a SQLAlchemy filter clause matching the content of the smart playlist.
@@ -312,61 +258,4 @@ class SmartList:
         ColumnElement[bool]
             A filter list macthing the contents of the smart playlist.
         """
-        logical_op = and_ if self.logical_operator == LogicalOperator.ALL else or_
-
-        comps = list()
-        for cond in self.conditions:
-            val_left, val_right = _get_condition_values(cond)
-            # val_left = str(-abs(int(val_left))) if val_left is not None else ""
-            if cond.property in PROPERTY_COLUMN_MAP:
-                colum_name = PROPERTY_COLUMN_MAP[cond.property]
-                if cond.property == Property.MYTAG:
-                    if int(val_left) < 0:
-                        val_left = str(right_bitshift(int(val_left)))
-
-                if cond.operator == Operator.EQUAL:
-                    comp = getattr(DjmdContent, colum_name) == val_left
-                elif cond.operator == Operator.NOT_EQUAL:
-                    comp = getattr(DjmdContent, colum_name) != val_left
-                elif cond.operator == Operator.GREATER:
-                    comp = getattr(DjmdContent, colum_name) > val_left
-                elif cond.operator == Operator.LESS:
-                    comp = getattr(DjmdContent, colum_name) < val_left
-                elif cond.operator == Operator.IN_RANGE:
-                    comp = getattr(DjmdContent, colum_name).between(val_left, val_right)
-                elif cond.operator == Operator.CONTAINS:
-                    comp = getattr(DjmdContent, colum_name).contains(val_left)
-                elif cond.operator == Operator.NOT_CONTAINS:
-                    comp = not_(getattr(DjmdContent, colum_name).contains(val_left))
-                elif cond.operator == Operator.STARTS_WITH:
-                    comp = getattr(DjmdContent, colum_name).startswith(val_left)
-                elif cond.operator == Operator.ENDS_WITH:
-                    comp = getattr(DjmdContent, colum_name).endswith(val_left)
-                elif cond.operator == Operator.IN_LAST:
-                    now = datetime.now()
-                    if cond.unit == "day":
-                        t0 = now - relativedelta(days=val_left)
-                        comp = getattr(DjmdContent, colum_name) > t0
-                    elif cond.unit == "month":
-                        t0 = now - relativedelta(months=val_left)
-                        comp = getattr(DjmdContent, colum_name).month > t0
-                    else:
-                        raise ValueError(f"Unknown unit '{cond.unit}'")
-                elif cond.operator == Operator.NOT_IN_LAST:
-                    now = datetime.now()
-                    if cond.unit == "day":
-                        t0 = now - relativedelta(days=val_left)
-                        comp = getattr(DjmdContent, colum_name) < t0
-                    elif cond.unit == "month":
-                        t0 = now - relativedelta(months=val_left)
-                        comp = getattr(DjmdContent, colum_name).month < t0
-                    else:
-                        raise ValueError(f"Unknown unit '{cond.unit}'")
-                else:
-                    raise ValueError(f"Unknown operator '{cond.operator}'")
-                comps.append(comp)
-
-            else:
-                logger.warning(f"Unsupported property '{cond.property}'")
-
-        return logical_op(*comps)
+        pass
